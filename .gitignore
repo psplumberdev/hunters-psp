@@ -1,0 +1,31 @@
+.venv/
+vendor/
+build/
+private/
+logs/
+__pycache__/
+*.nds
+*.NDS
+
+# Local references, preserved hardware builds, and packaged game data.
+references/
+checkpoints/
+*.zip
+*.tar.gz
+*.bin
+*.o
+*.elf
+*.prx
+*.PBP
+*.SFO
+*.PNG
+*.png
+
+# ROM-derived outputs: regenerate locally with tools/generate_m5_*.py.
+m5-probe/data/
+m5-probe/division.c
+m5-probe/overlay0.c
+m5-probe/overlay0_bytes.inc
+m5-probe/overlay0_offsets.inc
+m5-probe/overlay0_banks.inc
+m5-probe/startup_banks.inc

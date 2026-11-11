@@ -1,0 +1,156 @@
+#!/usr/bin/env python3
+"""Select verified startup overlays and their statically linked dependencies."""
+import bisect
+from collections import deque
+import hashlib
+import json
+from pathlib import Path
+import re
+import sys
+
+root = Path(__file__).resolve().parents[1]
+source = root / 'vendor/MetroidPrimeHuntersRecomp/generated'
+pattern = re.compile(r'/\* 0x([0-9A-Fa-f]+)  mode=(arm|thumb)  end=0x([0-9A-Fa-f]+)[^\n]*\*/\nvoid (\w+)\(void\)')
+rows = []
+identities = {0: '5983749ec5c2982e54a10e5f1107ef92b86342b0',
+              4: '9a5beb990abe48f91f13e91cdd6bf2098e213ea7'}
+paths = [path for overlay in identities for path in
+         sorted((source / 'recomp').glob(f'mph_arm9_ov{overlay:03d}_[0-9]*.c'))]
+paths += sorted((source / 'recomp').glob('mph_arm9_[0-9]*.c'))
+admitted = [(int(s,16),int(e,16)) for s,e in re.findall(
+    r'M5_BANK\(0, 0x([0-9A-F]+)u, 0x([0-9A-F]+)u',
+    (root / 'm5-probe/startup_banks.inc').read_text())]
+admitted_starts = [a for a,b in admitted]
+for path in paths:
+    text = path.read_text()
+    matches = list(pattern.finditer(text))
+    for i, match in enumerate(matches):
+        start, mode, end, name = match.groups()
+        index = bisect.bisect_right(admitted_starts,int(start,16))-1
+        if index >= 0 and int(start,16) < admitted[index][1]:
+            continue
+        body = text[match.start():matches[i+1].start() if i+1 < len(matches) else len(text)]
+        rows.append((int(start, 16), int(end, 16), int(mode == 'thumb'), name, body))
+rows.sort()
+starts = [r[0] for r in rows]
+metadata = [o for o in json.loads((source / 'inputs/overlays.json').read_text()) if o['id'] in identities]
+base = 0x02004000
+blob = bytearray(max(int(o['load_address'],16)+o['size'] for o in metadata)-base)
+main = (source / 'inputs/arm9.bin').read_bytes()
+assert hashlib.sha1(main).hexdigest() == 'deb43b3e59084d4f4a58fccf5bb666e3ae20ff9f'
+blob[:len(main)] = main
+for overlay in metadata:
+    data = (source / 'inputs/overlays' / overlay['file']).read_bytes()
+    assert hashlib.sha1(data).hexdigest() == identities[overlay['id']]
+    offset = int(overlay['load_address'],16)-base
+    blob[offset:offset+len(data)] = data
+# Preserve the hardware-confirmed v17 banks, then expand breadth-first.
+# Unbounded callback closure exceeds PSP memory. Deferred targets still stop
+# explicitly at runtime; never substitute a return for missing code.
+seed_starts = [int(pc,16) for pc in re.findall(r'M5_BANK\(0, 0x([0-9A-F]+)u',
+    (root / 'm5-probe/overlay_seed_banks.inc').read_text())]
+pending = deque([0x02112F64, 0x021242B0, 0x02112F70, 0x0211C95C, 0x0213E4F4, 0x021346F0, 0x0213EEC8, 0x0212727C, 0x02126CDC, 0x02126DEC, 0x02123BB0, 0x0214DBCC,
+                 0x02111260, 0x02123FF8, 0x02123E14, 0x02029778,
+                 0x02123980])
+selected = {bisect.bisect_left(starts,pc) for pc in seed_starts}
+assert all(i<len(rows) and rows[i][0] in seed_starts for i in selected)
+while pending and len(selected) < 2402:
+    pc = pending.popleft()
+    i = bisect.bisect_right(starts, pc) - 1
+    if i < 0 or pc >= rows[i][1] or i in selected:
+        continue
+    selected.add(i)
+    body = rows[i][4]
+    pending.extend(int(x, 16) for x in re.findall(
+        r'NdsLinkSlot \w+ = \{0, 0u, 0x([0-9A-Fa-f]+)u, 0\}', body))
+    instructions = re.findall(r'/\* ([0-9A-F]{8})  [0-9a-f]+ A ([^*]+) \*/', body)
+    # Include address-taken functions from ROM-backed ARM literal loads.
+    # These are often installed in callback tables, so direct links alone
+    # miss them. Only exact upstream-decoded entries are eligible.
+    for pc, instruction in instructions:
+        literal = re.fullmatch(r'ldr r\d+,\[r15,#(-?0x[0-9a-f]+)\]', instruction.strip())
+        if literal:
+            address = int(pc,16)+8+int(literal[1],16)
+            if base <= address <= base+len(blob)-4 and not address&3:
+                target = int.from_bytes(blob[address-base:address-base+4], 'little')
+                candidate = bisect.bisect_left(starts,target&~1)
+                if candidate<len(rows) and rows[candidate][0]==(target&~1) and rows[candidate][2]==(target&1):
+                    pending.append(target&~1)
+    for (_, previous), (pc, instruction) in zip(instructions, instructions[1:]):
+        compare = re.fullmatch(r'cmps (r\d+),#0x([0-9a-f]+)', previous.strip())
+        if compare and instruction.strip() == f'addls r15,r15,{compare[1]},lsl #2':
+            limit = int(compare[2], 16)
+            assert limit < 256
+            pending.extend(int(pc, 16)+8+4*n for n in range(limit+1))
+# A capped exploration queue can stop immediately after selecting a body.
+# Do not thereby omit an explicit ARM B/conditional-B target in that body:
+# unlike calls, it has no return boundary and is part of the selected control
+# flow.  Keep this closure separately bounded so a malformed source graph
+# cannot silently inflate the PSP payload.
+while True:
+    branch_targets = set()
+    for i in selected:
+        branch_targets.update(int(x, 16) for x in re.findall(
+            r'NdsLinkSlot _lnk_[0-9A-Fa-f]+_b = \{0, 0u, 0x([0-9A-Fa-f]+)u, 0\}', rows[i][4]))
+    additions = set()
+    for pc in branch_targets:
+        i = bisect.bisect_right(starts, pc) - 1
+        if i >= 0 and pc < rows[i][1]:
+            additions.add(i)
+    additions -= selected
+    if not additions:
+        break
+    selected.update(additions)
+    assert len(selected) <= 2600, f'branch closure exceeded batch ceiling ({len(selected)} bodies)'
+# Retain every hardware-confirmed v17 body and every overlay body observed
+# in the v20 48,665,263-instruction startup trace. Speculative breadth-first
+# additions pushed v20 above 32 MiB; omit unobserved additions for this
+# launch retest. Missing paths still fault explicitly. Native pointer
+# dependencies below remain mandatory even when not observed in the trace.
+launch_starts = {int(line, 16) for line in
+    (root / 'm5-probe/overlay_launch_trace.txt').read_text().splitlines()}
+assert launch_starts.issubset({rows[i][0] for i in selected}), 'Trace outside verified selection'
+retained_starts = launch_starts | set(seed_starts)
+selected = {i for i in selected if rows[i][0] in retained_starts}
+# Some upstream call sites embed a native leaf-function pointer. Unlike
+# guest-PC links these are mandatory linker dependencies, even at the cap.
+by_name = {row[3]:i for i,row in enumerate(rows)}
+native_names = set()
+native_pending = list(selected)
+while native_pending:
+    i = native_pending.pop()
+    for name in re.findall(r'runtime_inline_leaf_admit\([^,]+,\s*(\w+)\)',rows[i][4]):
+        native_names.add(name)
+        if name in by_name and by_name[name] not in selected:
+            selected.add(by_name[name])
+            native_pending.append(by_name[name])
+chosen = [rows[i] for i in sorted(selected)]
+for start, end, *_ in chosen:
+    assert base <= start < end <= base + len(blob)
+for a,b in zip(chosen,chosen[1:]):
+    assert a[1] <= b[0], 'Ambiguous selected code ranges'
+packed = bytearray()
+offsets = []
+for start,end,*_ in chosen:
+    offsets.append(len(packed))
+    packed.extend(blob[start-base:end-base])
+outputs = {
+    'overlay0.c': '/* Selected verbatim upstream bodies; regenerate with tools/generate_m5_overlay.py. */\n#include "runtime_arm.h"\n' +
+        ''.join(f'void {name}(void);\n' for name in sorted({r[3] for r in chosen}|native_names)) + ''.join(r[4] for r in chosen),
+    'overlay0_banks.inc': ''.join(f'M5_BANK(0, 0x{s:08X}u, 0x{e:08X}u, {t}, {n})\n' for s,e,t,n,_ in chosen),
+    'overlay0_offsets.inc': ',\n'.join(f'{offset}u' for offset in offsets) + '\n',
+    'overlay0_bytes.inc': '/* Exact bytes of admitted fragments only; indexed by overlay0_offsets.inc. */\n' +
+        '\n'.join(','.join(f'0x{x:02x}' for x in packed[i:i+32])+',' for i in range(0, len(packed), 32)) + '\n',
+}
+assert sys.argv[1:] in (['--write'], ['--check'])
+for name, text in outputs.items():
+    path = root / 'm5-probe' / name
+    if sys.argv[1] == '--write':
+        if not path.exists() or path.read_text() != text:
+            path.write_text(text)
+    else:
+        assert path.read_text() == text, f'Regenerate {name}'
+assert set(seed_starts).issubset({r[0] for r in chosen})
+assert retained_starts.issubset({r[0] for r in chosen})
+print(f'Overlays 0/4 and main dependencies: {len(chosen)} bodies; v17 baseline + v20 executed paths + native dependencies')
+print(f'Guard bytes: {len(packed)} packed, formerly {len(blob)}')

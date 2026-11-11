@@ -1,0 +1,22 @@
+--- a/recompiler/armv4t/runtime_arm.h
++++ b/recompiler/armv4t/runtime_arm.h
+@@ -71,7 +71,9 @@
+ // out-of-line copy instead, keeping exactly the call the fast path exists to
+ // remove. Defined here (rather than beside the first user) because the bus /
+ // data-timing fast paths further down need it too.
+-#if defined(__GNUC__)
++// Memory-constrained targets may let the compiler share these helpers.
++// The default desktop fast path keeps its forced-inline behavior.
++#if defined(__GNUC__) && !defined(NDS_COMPACT_RUNTIME)
+ #define NDS_MACHINERY_INLINE static inline __attribute__((always_inline))
+ #else
+ #define NDS_MACHINERY_INLINE static inline
+@@ -563,7 +565,7 @@
+            (((((pc) + (((thumb) != 0) ? 4u : 8u)) & 0x1Fu) != 0u)           \
+                 ? 0x0100u : 0x0300u)))
+ 
+-#if defined(__GNUC__)
++#if defined(__GNUC__) && !defined(NDS_COMPACT_RUNTIME)
+ #define NDS_HOT_INLINE static inline __attribute__((always_inline))
+ #else
+ #define NDS_HOT_INLINE static inline

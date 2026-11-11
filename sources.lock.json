@@ -1,0 +1,27 @@
+{
+  "MetroidPrimeHuntersRecomp": {
+    "url": "https://github.com/mstan/MetroidPrimeHuntersRecomp.git",
+    "commit": "9c2d1e00d67968ccbd7eb9f9979d16589401f597",
+    "local_patch": "patches/0002-rom-path-quoting.patch"
+  },
+  "ndsrecomp": {
+    "url": "https://github.com/mstan/ndsrecomp.git",
+    "commit": "74efebb5a462e11f2e7eb42f54037d81fa056243",
+    "local_patch": "patches/0001-c99-bus-window-typedef.patch",
+    "additional_local_patches": [
+      "patches/0003-compact-runtime-inline.patch"
+    ]
+  },
+  "arm-recomp-core": {
+    "url": "https://github.com/mstan/arm-recomp-core.git",
+    "commit": "705e71b8aff3ad64fe78f77c3c94bd93158554dd"
+  },
+  "freebios": {
+    "url": "https://github.com/mstan/freebios.git",
+    "commit": "6d6cfb4953924e4abdaa130aedf71826a055508e"
+  },
+  "tomlplusplus": {
+    "url": "https://raw.githubusercontent.com/marzer/tomlplusplus/v3.4.0/toml.hpp",
+    "sha256": "6b5172ad4dd6519aec67b919181fa7a38a2234131e5b2afa232dfe444819783e"
+  }
+}

@@ -1,0 +1,35 @@
+M5 bank inventory PASS: 3765 non-overlapping ARM/Thumb banks
+Overlays 0/4 and main dependencies: 1106 bodies; v17 baseline + v20 executed paths + native dependencies
+Guard bytes: 27316 packed, formerly 1658048
+make: Entering directory '/home/pspdev/hunters-psp/m5-probe'
+Makefile:19: warning: overriding recipe for target 'mph_m5.elf'
+/home/pspdev/minpspw-sdk/psp/sdk/lib/build.mak:177: warning: ignoring old recipe for target 'mph_m5.elf'
+psp-gcc -I../vendor/ndsrecomp/recompiler/armv4t -I../vendor/ndsrecomp/external/arm-recomp-core/common -I../vendor/MetroidPrimeHuntersRecomp/generated/recomp -I. -I/home/pspdev/minpspw-sdk/psp/sdk/include -std=gnu99 -Os -DNDS_COMPACT_RUNTIME -G0 -ffunction-sections -fdata-sections -w -D_PSP_FW_VERSION=150   -c -o main.o main.c
+psp-gcc -I../vendor/ndsrecomp/recompiler/armv4t -I../vendor/ndsrecomp/external/arm-recomp-core/common -I../vendor/MetroidPrimeHuntersRecomp/generated/recomp -I. -I/home/pspdev/minpspw-sdk/psp/sdk/include -std=gnu99 -Os -DNDS_COMPACT_RUNTIME -G0 -ffunction-sections -fdata-sections -w -D_PSP_FW_VERSION=150 -I../vendor/ndsrecomp/recompiler/armv4t -I../vendor/ndsrecomp/external/arm-recomp-core/common -I../vendor/MetroidPrimeHuntersRecomp/generated/recomp -I. -I/home/pspdev/minpspw-sdk/psp/sdk/include -DNDS_STATIC_CPU=0 -c overlay0.c -o overlay0.o
+mksfoex -d MEMSIZE=1 'MPH M5 Launch retest v21' PARAM.SFO
+psp-gcc -I../vendor/ndsrecomp/recompiler/armv4t -I../vendor/ndsrecomp/external/arm-recomp-core/common -I../vendor/MetroidPrimeHuntersRecomp/generated/recomp -I. -I/home/pspdev/minpspw-sdk/psp/sdk/include -std=gnu99 -Os -DNDS_COMPACT_RUNTIME -G0 -ffunction-sections -fdata-sections -w -D_PSP_FW_VERSION=150 -L. -L/home/pspdev/minpspw-sdk/psp/sdk/lib -Wl,--gc-sections,-T,linkfile.memory.x main.o division.o mph_arm9_00.o mph_arm9_04.o mph_arm9_05.o mph_arm9_06.o mph_arm9_07.o mph_arm9_08.o mph_arm9_09.o mph_arm9_10.o mph_arm9_11.o mph_arm9_12.o mph_arm9_15.o mph_arm7_00.o mph_arm7_03.o mph_arm7_01.o mph_arm7_wram_alias_00.o mph_arm7_mainram_alias_00.o mph_arm7_mainram_alias_01.o overlay0.o  -lpspdebug -lpspdisplay -lpspge -lpspctrl -lpspsdk -lc -lpspnet -lpspnet_inet -lpspnet_apctl -lpspnet_resolver -lpsputility -lpspuser -lpspkernel -o mph_m5.elf
+psp-fixup-imports mph_m5.elf
+psp-strip mph_m5.elf -o mph_m5_strip.elf
+pack-pbp EBOOT.PBP PARAM.SFO ICON0.PNG  \
+	NULL NULL NULL  \
+	NULL  mph_m5_strip.elf NULL
+[0]        332 bytes | PARAM.SFO
+[1]      25119 bytes | ICON0.PNG
+[2]          0 bytes | NULL
+[3]          0 bytes | NULL
+[4]          0 bytes | NULL
+[5]          0 bytes | NULL
+[6]   32695836 bytes | mph_m5_strip.elf
+[7]          0 bytes | NULL
+rm -f mph_m5_strip.elf
+make: Leaving directory '/home/pspdev/hunters-psp/m5-probe'
+   text	   data	    bss	    dec	    hex	filename
+32354224	 333484	5783628	38471336	24b06a8	m5-probe/mph_m5.elf
+{
+  "sfo_memsize": 1,
+  "psp_user_memory_end": "0xbc00000",
+  "elf_load_memory_bytes": 38471340,
+  "elf_load_end": "0xadb07c4",
+  "psp_user_memory_above_elf_bytes": 15005756
+}
+7456faab81be6f8408f04d757c817cde7b9e33a17587b50c65a33d7b9e229f98  m5-probe/EBOOT.PBP

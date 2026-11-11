@@ -1,0 +1,14 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index ba3e6ac..8341ddd 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -63,7 +63,8 @@ add_custom_command(
+             --arm7-alias-coverage "${MPH_ARM7_ALIAS_SEEDS}"
+     DEPENDS "${MPH_ROM}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/prepare_mph.py"
+             "${MPH_COVERAGE_SEEDS}" "${MPH_ARM7_ALIAS_SEEDS}"
+-    COMMENT "Verifying AMHE0 and preparing main/overlay code images")
++    COMMENT "Verifying AMHE0 and preparing main/overlay code images"
++    VERBATIM)
+ add_custom_target(mph_prepare DEPENDS ${MPH_PREP_OUTPUTS})
+ 
+ # The bot-match route observed these overlay-0 roots once per generation.

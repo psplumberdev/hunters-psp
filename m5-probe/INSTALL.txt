@@ -1,0 +1,41 @@
+MPH M5 Launch retest v21 - 2026-10-27 (PSP-3000 target)
+
+Copy the COMPLETE MPH_M5_LAUNCH_V21 folder into PSP/GAME.
+Keep the known-working v17 folder available separately.
+Keep all four data files: arm9.bin, arm7.bin, header.bin, and game.nds.
+game.nds is your verified USA revision-0 ROM (64 MiB).
+Launch "MPH M5 Launch retest v21". Results are saved to mph_m5.log.
+The first screen says "MPH v21 entered main. Opening log..." BEFORE callback
+setup. LAUNCH_STAGE lines then record log opening and callback setup.
+If it stays black, report whether that first message ever appeared; check
+this new folder for mph_m5.log and provide its last lines if present.
+This is a launch retest after the reported black screen/shutdown. Its
+hardware result is pending. The package stays below a conservative 32 MiB
+project limit; that is not a confirmed universal PSP loader limit.
+Startup verifies the full ROM, then reads requested blocks with a 16 KiB
+buffer; the entire ROM is never loaded into PSP RAM.
+PSP-3000 custom firmware with expanded memory support is required.
+
+Verification and periodic startup progress are printed on screen. Let it
+reach the final STOP and AT_PC lines. Record the `PSP_MEMORY` and
+`BENCHMARK` lines from `mph_m5.log`: `MEMSIZE_REQUEST=1` plus the live
+TOTAL_FREE/MAX_FREE values verify the PSP-3000 expanded partition; the
+benchmark reports a fixed 1,024-window, 48,665,263-guest-instruction startup
+workload and its wall-clock throughput. Run three fresh launches at the same
+CPU clock and compare median `guest_kips`; do not compare that value to host
+KIPS, only to later PSP builds with this exact workload.
+
+The smaller selection retains every v17 baseline bank, every overlay bank
+observed during the v20 host startup, and mandatory native dependencies.
+Unobserved speculative additions are omitted; missing paths still stop
+explicitly. The full host workload and stop must match v20.
+
+The game now executes verified overlay 0, overlay 4, and selected startup
+dependencies. Every admitted code fragment has a byte guard before execution
+or resume. The runtime models display timing, VBlank, palette/OAM/video-memory
+writes, and bounded DMA transfers. This is a partial startup diagnostic, not
+a playable game: the current host trace has not established a ROM screen.
+The current expected stop is ARM9 fall-through 0212521C -> 02125220.
+Save-chip contents are volatile and reset to blank on each launch.
+See expected-host.txt for the full trace and SHA256SUMS for integrity.
+Report the final STOP, AT_PC / ADDRESS_OR_TARGET, DMA, and IMAGE_RESULT lines.

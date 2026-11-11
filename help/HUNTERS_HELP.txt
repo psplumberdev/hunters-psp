@@ -1,0 +1,159 @@
+METROID PRIME HUNTERS ON PSP - REQUEST FOR ENGINEERING HELP
+2026-10-05
+
+Goal: bring the Nintendo DS game Metroid Prime Hunters to PSP using the
+mstan recompilation. This is not the GameCube Metroid Prime project.
+
+Please review the evidence below and propose the smallest next executable
+PSP milestone, including a repeatable test and clear pass/fail conditions.
+Focus on practical feasibility, memory limits and a compatible runtime.
+
+QUESTIONS FOR THE REVIEWER
+1. The current PSP compiler is GCC 4.3.5. Generated synthetic C compiles, but
+   the DS runtime needs C++20. Is a modern PSP toolchain or a smaller runtime
+   adaptation the better next step? Identify concrete dependencies/blockers.
+2. The desktop loader reads the 64 MiB ROM and copies it again into g_card_rom.
+   Where should a bounded file-backed cartridge cache enter this runtime?
+3. The public checkout generates 18/266 declared banks; 248 runtime/capture
+   bank inputs are absent. What reproducible path using our verified ROM can
+   recover the missing coverage? Distinguish a partial diagnostic build from
+   a playable complete build. Do not assume the missing bank files are public.
+4. What is the smallest real generated game-code sample worth compiling and
+   running on PSP to measure executable size, memory and execution progress?
+
+SOURCE REFERENCES (exact commits)
+Hunters:
+https://github.com/mstan/MetroidPrimeHuntersRecomp/tree/9c2d1e00d67968ccbd7eb9f9979d16589401f597
+Runtime:
+https://github.com/mstan/ndsrecomp/tree/74efebb5a462e11f2e7eb42f54037d81fa056243
+Important paths in runtime: runner/src/main.cpp (read_file and ROM load),
+runner/src/io.cpp (nds_io_load_cartridge), runner/CMakeLists.txt,
+runner/src/runtime_arm.cpp, runner/src/scheduler.cpp.
+Important Hunters paths: CMakeLists.txt, tools/prepare_mph.py,
+tools/fetch_bank_artifacts.sh, config/coverage_arm*.toml.
+
+READING THIS HANDOFF
+The generated C has not yet been compiled as a complete PSP game, linked with
+its runtime or executed on PSP. Synthetic MIPS object compilation is the only
+PSP-target compiler result so far. Source bytes are not executable/RAM sizes.
+PSP model should be confirmed; retain PSP-1000 compatibility as a conservative
+budget target until that is settled. Do not promise playable speed yet.
+
+User wants diagnostics/tests at every milestone. Later control idea: a
+left-side button toggles the displayed top/bottom DS screen; mapping deferred.
+OoT work is paused and preserved. No further OoT fixes are part of this task.
+
+HUNTERS_HELP.zip contains this note, full status, source locks, local patches,
+repeatable scripts and actual logs. It contains no ROM or generated game code.
+
+CURRENT STATUS AND EVIDENCE
+
+NEW RESULT: the first real ROM-derived bank probe passed. The generated
+mph_arm9_ov002_29.c overlay shard (35,766 bytes of generated C) compiled cleanly
+with PSP GCC 4.3.5 into a 16,652-byte MIPS relocatable object (text 16,604,
+data 48, bss 0). Repeat from the project root with:
+
+bash tools/compile_real_bank.sh
+
+This still stops before linking or executing on PSP. The next milestone is a
+tiny C-compatible runtime shim that links this object, enters one known
+generated function, logs a checkpoint, and returns. The main 11 MB shard was
+not used for the first probe because the smaller overlay gives a faster,
+isolated compiler result.
+
+HUNTERS PSP - FIRST STEP RESULTS - 2026-10-05
+
+RESULT: Host tools and synthetic PSP generated-C compilation PASS.
+UPDATE: Correct US revision-0 ROM found and verified; ROM blocker CLEARED.
+Available real game-code generation PASS: 18 of 266 declared banks generated.
+Full bank set INCOMPLETE: 248 captured runtime/coverage inputs are absent.
+No playable EBOOT, linked DS runtime, or hardware execution has been produced.
+
+SUPPORTED ROM FOUND ON RECHECK
+/mnt/voxelrw/Metroid Prime - Hunters (USA).nds
+Title: MP HUNTERS. Game code: AMHE. Revision: 0. Size: 67108864 bytes.
+SHA-1: 90164d1ac127ee5f9815ea4ae7de798c7b5fc629
+SHA-256: 7d0a98ff98e1b7c985d1f3d89b01730af1b2115061a4dfea847612d217a8b855
+Matches upstream exactly. Both local verifier and upstream preparation passed.
+ARM9 decompressed to 907736 bytes; ARM7 is 164964 bytes.
+All 18 overlays extracted, then independently checked against recorded SHA-1s.
+See logs/rom-usa-rev0.json, logs/hunters-generation-first-success.log and
+logs/game-bank-inventory.json. The original shared ROM is unchanged.
+
+EARLIER INCOMPATIBLE ROM (PRESERVED)
+/mnt/voxelrw/3274 - Metroid Prime Hunters (v01) (E)(FLaMEHaZE).nds
+Title: MP HUNTERS. Game code: AMHP. Revision: 1. Size: 67108864 bytes.
+SHA-1: bdcd1dea293e24c98d4c481430e90d21198985a5
+SHA-256: faac3ac98be17375b90916a3c12b5a9b8c220165fbb485cf179033f90839f97e
+This is European revision 1. The pinned upstream requires US AMHE revision 0.
+The unmodified upstream preparation script rejected the supplied SHA-1 (exit 1).
+Our read-only verifier independently records the mismatch (exit 2).
+No ROM bytes changed, and no US-only seeds were applied to this European ROM.
+See logs/rom-europe-rev1.json and logs/upstream-rom-check.log.
+
+TEST RESULTS
+PASS: Host recompiler build using GNU C++ 14.2.0 and pinned source dependencies.
+PASS: ARMv5TE decoder test.
+PASS: Interpreter cycle test.
+PASS: Upstream code-generation golden test (synthetic ARM/Thumb corpus).
+PASS: Four ROM-verifier negative tests: absent file, truncated header,
+      European header/read-only hashing, and US-looking header with invalid data.
+PASS: PSP GCC 4.3.5 compiles synthetic generated ARM9 C AND its dispatch table.
+      Both outputs verified as 32-bit little-endian MIPS relocatable ELF objects.
+      Body: text 60800 bytes, data 64 bytes, bss 0.
+      Dispatch: text 1360 bytes, data 4 bytes, bss 0.
+      These are fixture sizes, NOT estimates for the complete Hunters program.
+PASS: The patched header still compiles in native C99 and C++20 consumers.
+PASS: Saved host and PSP check scripts executed successfully; logs retained.
+PASS: Exact US ROM verification and upstream ARM9/ARM7/overlay preparation.
+PASS: Upstream overlay-0 root provenance check and mph_generate_banks target.
+PASS: Independent integrity check of all 18 extracted overlays.
+PASS: Generated 18 banks: 2 main, 14 overlay, 2 ARM7 relocation aliases.
+INCOMPLETE: 248 further declared banks need runtime captures not in the public
+            checkout. This is a partial development build, not a release.
+NOT RUN: Desktop Hunters gameplay, PSP runtime linking, PSP hardware boot,
+         graphics, audio, memory/performance profiling, or compilation/execution
+         of the actual game banks on PSP. Only synthetic fixtures compiled so far.
+
+LOCAL SOURCE FIXES
+The PSP C99 compiler initially rejected a duplicate NdsBusFastWin typedef in
+ndsrecomp/recompiler/armv4t/runtime_arm.h. Preserve the forward typedef and
+define the later struct without repeating the typedef. Struct fields/layout
+are unchanged. Saved as patches/0001-c99-bus-window-typedef.patch.
+Initial failure: logs/psp-codegen-compile-before-fix.log.
+Passing check: logs/psp-codegen-check.log.
+The first real-ROM build also failed because the upstream CMake custom command
+did not quote parentheses in the ROM filename. Added VERBATIM to that command.
+The exact original path now works, with no renaming or ROM copying required.
+Saved as patches/0002-rom-path-quoting.patch; before/after logs retained.
+
+REPEATABLE CHECKS
+cd /home/pspdev/hunters-psp
+bash tools/check_host.sh
+bash tools/check_psp_codegen.sh
+The second command needs legacy 32-bit executable support outside the sandbox.
+Inspect another ROM with:
+python3 tools/inspect_rom.py '/path/to/game.nds' --report logs/rom-check.json
+bash tools/prepare_game.sh '/mnt/voxelrw/Metroid Prime - Hunters (USA).nds'
+The preparation script intentionally permits a partial development bank set and
+prints the inventory separately. Generation success is NOT complete coverage.
+
+NEXT IMPLEMENTATION
+No further ROM selection is needed: use the verified US revision 0 above.
+Next, compile a bounded sample of the real game banks for PSP and measure
+object size; select a viable runtime/toolchain path and establish a desktop
+baseline. Inventory or regenerate missing runtime captures before claiming
+full coverage. ARM9 main generated C is 182349086 bytes across 16 shards;
+ARM7 main generated C is 9312854 bytes across 4 shards. These are C-source
+sizes, not PSP memory use or executable sizes; measure linked code separately.
+The desktop cartridge loader holds two full ROM copies (at least 128 MiB for
+this cartridge during load), so PSP needs file-backed reads with bounded caching.
+The full runtime uses C++20, beyond the current PSP GCC 4.3.5 toolchain; select
+a modern PSP toolchain or a deliberately reduced compatible runtime before
+attempting to compile it. The successful C fixture does not solve that issue.
+
+USER REQUIREMENTS
+Keep OoT paused and preserved.
+Always provide diagnostics, repeatable tests, pass/fail and known-good artifacts.
+Later: a left-side PSP button switches the displayed DS top/bottom screen.
+Exact button deferred; switching the view must not stop emulating either screen.

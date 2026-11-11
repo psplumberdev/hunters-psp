@@ -1,0 +1,13 @@
+{
+  "status": "PASS",
+  "pbp_sha256": "7456faab81be6f8408f04d757c817cde7b9e33a17587b50c65a33d7b9e229f98",
+  "pbp_bytes": 32721327,
+  "elf_entry": "0x890003c",
+  "sfo_memsize": 1,
+  "psp_user_memory_end": "0xbc00000",
+  "elf_load_memory_bytes": 38471340,
+  "elf_load_end": "0xadb07c4",
+  "psp_user_memory_above_elf_bytes": 15005756,
+  "archive": "/home/pspdev/hunters-psp/build/MPH_M5_LAUNCH_V21.zip",
+  "hardware": "PENDING"
+}

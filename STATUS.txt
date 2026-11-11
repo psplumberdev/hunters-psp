@@ -1,0 +1,516 @@
+M5 LAUNCH RETEST v21 — 2026-10-27
+User reports latest test black-screens and eventually turns off. The newest
+local package is v20; installed identity and device log are not available.
+Treat the latest hardware report as a failure, not a host-test pass.
+v17 remains the PSP-confirmed baseline; all its artifacts are preserved.
+v20 is preserved in checkpoints/m5-v20-black-screen/.
+v21 reduces speculative overlay coverage while retaining the v17 banks,
+all 646 overlay bodies used in v20's startup workload, and native dependencies.
+The resulting 1,106-body selection passes the full sanitized host suite and
+matches v20's execution trace (apart from version and wall-clock timing).
+First-main text now precedes callbacks; flushed LAUNCH_STAGE records show
+callback setup progress. The package gate is conservatively below 32 MiB.
+The size hypothesis is unproven; hardware launch remains PENDING.
+New separate bundle: build/MPH_M5_LAUNCH_V21.zip.
+PSP build/package/ZIP integrity and six memory tests PASS.
+PBP=32721327 bytes (31.21 MiB); ELF=38471340; headroom=15005756.
+SHA256=7456faab81be6f8408f04d757c817cde7b9e33a17587b50c65a33d7b9e229f98.
+Voxel is not mounted; no new shared-folder installation is claimed.
+Evidence: docs/M5_LAUNCH_RETEST_2026-10-27.md and logs/m5-v21-*.
+
+M5 RAM CONTINUATION v20 — 2026-10-26 (historical host/package checkpoint)
+The bounded selector previously admitted 02112F60 but omitted its 02112F64
+return/fall-through body. It also alternated with the 021242B0 continuation
+at the selection cap. Both verified overlay-0 bodies are now explicit seeds;
+the breadth cap increased by two while the final set remains bounded at 2,485
+bodies and 59,424 packed guard bytes.
+Full UBSan host regressions and six RAM-budget tests PASS. Startup advances
+from 41,089,581 to 41,108,035 ARM9 instructions; save transfers rise 24 -> 90.
+New explicit boundary: UNSUPPORTED_FALLTHROUGH at 0212521C -> 02125220.
+No rejected entry; cartridge=6120, DMA=76/2413, mapped VRAM writes=167936.
+No ROM screen yet. Three-run host median: 12,601,933 us, 3,861 guest KIPS
+for the fixed 48,665,263-instruction workload.
+PSP build/package/integrity and memory gates PASS: EBOOT 34,845,359 bytes;
+ELF load 40,595,628 bytes; expanded-RAM headroom 12,881,724 bytes.
+EBOOT SHA256: 1d0e22952171de5c05c2ebac4a49c52bcfab465bf90b19294303280330d18888
+Package: build/MPH_M5_VRAM_CHECK.zip. PSP hardware remains PENDING; v17 is
+still the hardware-confirmed baseline. Evidence: docs/M5_RAM_CONTINUATION_2026-10-26.md.
+
+M5 ROM SCREEN v19 — 2026-10-25 (host/package checkpoint)
+The v19 diagnostic adds ROM-owned display-register retention, DS scanline
+timing, VBlank/HBlank/VCount IRQ edges, bounded DMA transfers, 2D text/affine/
+direct-bitmap scanout, and a PSP viewer. The viewer presents only a captured,
+nonblank ROM screen; L switches DS engines and SELECT toggles diagnostics.
+The independent display and DMA tests PASS. PSP build/package/integrity checks
+PASS: EBOOT 33813291 bytes, ELF load 39563564 bytes, 13913788 bytes expanded
+RAM headroom, SHA256 4c16af6c0baa20bb3b98428c394fcef3c8f1c418f89d4de2e1b92ab5ee633473.
+Local package: build/MPH_M5_VRAM_CHECK.zip. It is NOT installed on Voxel.
+
+The host run now executes 74 DMA transfers (1901 units), reaches display state
+with engine A/B controls and palette/OAM writes, but stops at ARM9 02126C90
+targeting 02126CDC before a nonblank ROM scanout. Both sampled screens remain
+uniform white: IMAGE_RESULT NO_ROM_SCREEN. This does not claim a game image.
+The next implementation boundary is the verified ARM9 continuation 02126CDC
+and its dependencies, then a host nonblank screen before any PSP hardware run.
+
+ARM9 continuation trace update — 2026-10-25
+The 02126CDC branch and then the 0212727C and 0213EEC8 resume paths are now
+admitted as verified, byte-guarded ROM code. The latest host continuation
+passes those prior boundaries and reaches ARM9 0213EED4 -> 021346F0 after
+41,087,140 ARM9 instructions, 6,120 completed cartridge transfers and 76
+DMA transfers (2,413 units). No rejected guest entry occurred. The next
+explicit boundary is UNSUPPORTED_RESUME at 021346F0. Host checks PASS:
+bank inventory, 2,401-body bounded overlay selection, display bus/scanout,
+and DMA transfer/IRQ tests. IMAGE_RESULT remains NO_ROM_SCREEN: both outputs
+are uniformly white, so no actual game image is claimed.
+
+M5 CALLBACK BOOT v17 — 2026-10-25 (current hardware baseline)
+User confirmed v17 on PSP: STOP=0 and STARTUP_FAULTS=none.
+No startup blocker remains through the 512-window diagnostic budget.
+Host: 105878468 ARM9 / 25068715 ARM7 instructions; CARD completed=6120;
+GUARDED_CODE=554276; mapped VRAM writes=167936; BOOT_RESULT INCOMPLETE
+is the bounded diagnostic budget result, not a startup fault.
+v17 package is copied and hash-verified in Voxel.
+EBOOT SHA256: 1186fb4d39ce01f37b62f4bffffbf90543221c9f0faae7465e44b2946fd380e9
+Checkpoint: checkpoints/m5-v17-hardware-confirmed/.
+Next: continue from this baseline toward game-image/render progression.
+No game image has been established yet.
+Host-only v18 candidate: 1800 fragments, 1024 windows, STOP=NONE;
+PBP 33551611 bytes; preserved separately and not installed on Voxel.
+Historical notes follow; v16 is preserved as the prior hardware baseline.
+
+M5 CALLBACK BOOT v17 — 2026-10-24 (historical)
+User confirmed v16 matches host and clears the grey-screen regression.
+v17 preserves v16's PSP-confirmed banks and adds 02115A44/0202A29C plus
+a bounded 900-function callback expansion. Host reaches 105878468 ARM9
+and 25068715 ARM7 instructions with STARTUP_FAULTS=0, STOP=NONE after
+512 windows; BOOT_RESULT INCOMPLETE is the diagnostic budget boundary.
+CARD completed=6120, GUARDED_CODE=554276, VRAM mapped_writes=167936.
+No game image yet. v17 hardware confirmation PENDING; v16 preserved as
+checkpoints/m5-v16-hardware-confirmed/.
+Launch "MPH M5 Callback boot v17"; copy the entire MPH_M5_VRAM_CHECK folder.
+PBP bytes=32230531, ELF load bytes=37783644, headroom=15693708.
+EBOOT SHA256: 1186fb4d39ce01f37b62f4bffffbf90543221c9f0faae7465e44b2946fd380e9
+Evidence: docs/M5_COMPACT_2026-10-24.md and logs/m5-v17-*.
+Historical notes follow; v16's current label is superseded above.
+
+M5 COMPACT BOOT v16 — 2026-10-24 (historical)
+User reports v15 grey screen followed by shutdown/timeout; cause unconfirmed.
+Packed the unchanged 695 code guards from 1658048 bytes into 15892 bytes.
+All added overlay/main functions remain admitted and byte-checked.
+Early white-on-black "MPH v16 entered main" message now precedes log access.
+Guard/autoload UBSan tests PASS; host trace matches v15 except version title.
+Memory tests and PSP build PASS. User confirmed v16 matches the full host trace.
+ELF footprint 37521860 bytes; headroom 15955492 bytes.
+Next host stop remains ARM9 02141040 targeting 02115A44. NO GAME IMAGE YET.
+Launch "MPH M5 Compact boot v16"; copy the entire MPH_M5_VRAM_CHECK folder.
+EBOOT SHA256: 3480cd76c4be2372ff94bb55bd37c2fa910e8aeb241374531eace6b2f2cf5c85
+Evidence: docs/M5_COMPACT_2026-10-24.md and logs/m5-v16-*.
+v15 executable preserved in checkpoints/m5-v15-grey-screen/.
+Historical notes follow; v15's pending hardware label is superseded above.
+
+M5 OVERLAY BOOT v15 — 2026-10-24 (historical)
+User confirmed v14 reached ARM9 021244A4 on PSP; v14 EBOOT/trace preserved.
+Fixed the missing overlay dispatch with 695 guarded generated fragments
+from overlays 0/4 and missing main-program dependencies. The game loads
+the overlays itself. Every added entry/resume verifies its code bytes.
+Host continuation, full regression suite and PSP build/package checks PASS.
+v15 PSP hardware execution PENDING.
+ARM9 now reaches 39,445,598 instructions; 6,120 cartridge transfers complete.
+Archive callback returns 1,415 times; guarded dispatches=542251.
+Display writes=41; VRAM controls=34. Mapped VRAM writes remain 167936.
+NO GAME IMAGE YET.
+NEW STOP: UNSUPPORTED_EXCHANGE ARM9 at 02141040 targeting 02115A44.
+Next: the subsequent overlay-0 function-pointer callback and dependencies.
+Package: build/MPH_M5_VRAM_CHECK.zip; launch "MPH M5 Overlay boot v15".
+Copy the WHOLE folder, including all four data files. Progress is now shown.
+ELF footprint 39161148 bytes; headroom 14316204 bytes.
+EBOOT SHA256: 5e9896daa3e9c844669205f7cdba85d2b2b4ffa2d4ef4237eff9b68b8ac1be2d
+Evidence: docs/M5_OVERLAYS_2026-10-24.md and logs/m5-v15-*.
+Historical notes follow; v14's hardware-pending label is superseded above.
+
+M5 CARTRIDGE BOOT v14 — 2026-10-14 (historical)
+PSP v13 reported fields matched host; preserved in checkpoints/m5-v13-hardware-confirmed/.
+v14 host regression suite and PSP build/package checks PASS; hardware PENDING.
+Fixed ROM-header/boot mirrors, DTCM readback/remapping and normal-mode gamecard
+B7 ROM reads / B8 chip ID with ready timing and completion IRQ. Full USA ROM
+is verified and accessed through a 16 KiB buffer, never copied wholly to PSP RAM.
+The former null callback at 0208B650 now executes and returns 870 times.
+3959 cartridge transfers complete; 259102 data words read; 24 save transfers.
+NEW STOP: UNSUPPORTED_EXCHANGE ARM9 at 02007ACC targeting 021244A4.
+The loaded overlay is byte-for-byte identical to all 282944 bytes of overlay 0
+(SHA1 5983749ec5c2982e54a10e5f1107ef92b86342b0). Its generated entry exists in
+mph_arm9_ov000_15.c but overlay dispatch is not yet admitted.
+Next: guarded overlay-0 code admission/dependencies, then graphics progression.
+VRAM attempts=335872 mapped_writes=167936 control_writes=27. NO GAME IMAGE YET.
+Package: build/MPH_M5_VRAM_CHECK.zip; launch "MPH M5 Cartridge boot v14".
+Copy the WHOLE folder, including data/header.bin and data/game.nds (64 MiB).
+ELF footprint 36453276 bytes; headroom 17024076 bytes.
+EBOOT SHA256: c832f657c220a7951aafcc67fd49f1ddf79f145c904e7284ef3ba3d70f4d0cc8
+Evidence: docs/M5_CARTRIDGE_2026-10-14.md and logs/m5-v14-*.txt/json.
+
+Historical notes follow; current v14 record above supersedes earlier labels.
+
+M5 ARM9 / ARM7 SERVICE FIX v13 — 2026-10-14 (historical)
+User confirmed v12 on PSP; checkpoint: checkpoints/m5-v12-hardware-pass/.
+v13 host regressions/build/package PASS. User PSP trace matches the reported
+IRQ return, 167936 VRAM writes, 24 save transfers and ARM9 null-call stop.
+HuntersRecomp ARM9 shard 07 plus the complete decoded ARM7 WRAM service shard
+are admitted: 3765 non-overlapping entries, up from 3274 in v12.
+IPC/IRQ fixes and reference-based 256 KiB flash/AUXSPI now let BOTH tracked
+startup calls return. Real startup performs 24 save transfers and IPC counts
+SEND9=8 RECV7=8 SEND7=6 RECV9=6. Save memory is volatile in this diagnostic.
+Current stop: UNSUPPORTED_EXCHANGE CPU=ARM9 AT_PC=0208B650 target=00000000;
+the callback is read from 020FFCC4. No fake return or injected IRQ bypass.
+Cartridge-header/firmware direct-boot state and ROM file access are incomplete.
+Voxel is now mounted; supported USA ROM SHA256 reverified on 2026-10-14.
+Do not claim the missing header is proven to cause this null callback yet.
+VRAM writes remain 167936, with 27 control writes. NO GAME IMAGE / NO BOOT PASS.
+Package: build/MPH_M5_VRAM_CHECK.zip; launch "MPH M5 ARM9 fix v13".
+Expanded-memory ELF footprint: 36,433,196 bytes; headroom: 17,044,156 bytes.
+EBOOT SHA256: 7b01d827d370511b84285e2f7ea0f4a9fd220e251ab315e042a14d88f0fb543c
+Evidence: docs/M5_ARM9_2026-10-14.md, logs/m5-v13-host-check.txt,
+logs/m5-cart-reference.txt and logs/m5-vram-package.json.
+
+Historical notes follow; the v13 record above supersedes old current labels.
+
+M5 MEMORY FIX v10 — 2026-10-10 (historical)
+User reported PSP launch error 800200D9. The current v9 ZIP contained an
+oversized executable: 37,091,396 bytes load memory, ending at 0x0AC5F85C.
+v10 uses 15,005,996 bytes (14.3 MiB), ending at 0x0974F944 with 8.7 MiB above.
+Build/package memory and PSP metadata checks PASS; PSP hardware PENDING.
+All 1458 admitted generated entry symbols retained; host IRQ/autoload/VRAM
+regressions PASS. Correcting host ARM9 timing specialization exposes the
+current startup boundary: UNSUPPORTED_CALL CPU=ARM7 AT_PC=037FF5B0,
+target=037FED14, after timer/BIOS and admitted startup dependencies.
+Full game startup/rendering remain BLOCKED; VRAM fixture PASS is controlled.
+Install: build/MPH_M5_VRAM_CHECK.zip; launch "MPH M5 Memory fix v10".
+EBOOT SHA256: 5f78bd9ad3f96d5b6855887fb6276660b485874656c8948bde8a1cd94c0fabe3
+Evidence and repeatable checks: docs/M5_MEMORY_2026-10-10.md.
+
+M5 VRAM CHECK v9 — 2026-10-09 (historical)
+CPU-visible nine-bank VRAM fix: HOST PASS. PSP package rebuilt; hardware PENDING.
+Controlled generated ARM9 fixture: VRAM_FIXTURE PASS BANKS=9/9 WRITES=36.
+All 256 control values per bank match the pinned desktop runtime for both CPUs.
+Fixture state resets before startup; there is no forced startup IRQ.
+Real startup remains BLOCKED: UNSUPPORTED_CALL CPU=ARM9, AT_PC=020048E4,
+ADDRESS_OR_TARGET=020AE7F0. Startup VRAM attempts/writes/control writes remain 0.
+This fixes/tests the VRAM bus; it does not establish a rendered game frame.
+Install bundle: build/MPH_M5_VRAM_CHECK.zip (includes required data/ images).
+The shared /mnt/voxelrw directory is empty; this bundle is staged locally.
+EBOOT SHA256: 5cbc2810ebd8b3fb6ef9d9c0b0e1715c063ae6acb9b14ace21e8be08d0cdd4da
+Checks: bash tools/check_m5_startup.sh; bash tools/check_m5_vram_reference.sh
+Build/package: bash tools/build_m5_psp.sh; python3 tools/package_m5.py
+Full evidence, scope and next dependency: docs/M5_VRAM_2026-10-09.md.
+Backup: checkpoints/m5-before-vram-completion-20261009.tar.gz.
+
+Historical notes follow:
+
+M5 CALL DEBUG v3 — 2026-10-06
+User-reported PSP result for v2: UNSUPPORTED_CALL at 02004A5C.
+This confirms that boundary only; M5 game startup remains blocked.
+
+Debug corrections:
+- Dispatch the real 02004A5C entry within generated bank 02004A58.
+- Seed only CP15 c1 read from pinned runner direct_boot.cpp (00012078).
+- Removed the prior incomplete CP15 writes: c9 changes TCM mapping, and c7
+  includes sleep operations; accepting these as no-ops was incorrect.
+  All unimplemented CP15 operations now stop explicitly, including ARM7 reads.
+- Return hints respect ARM/Thumb mode and are cleared when the native call
+  stack unwinds, preventing stale hints from crossing CPU slices.
+- Resume ARM9 startup and the called bank at their saved generated PCs.
+
+Expected v3 trace:
+ARM9 PC=02004A64 INSN=5 DISPATCH=2
+ARM7 PC=02380008 INSN=2 DISPATCH=1
+IME9=0 WRITES9=1 IME7=0 WRITES7=1
+REJECTED_ENTRY=0 FAULTS=1
+STOP=BAD_READ CPU=ARM9
+AT_PC=02004A60 ADDRESS_OR_TARGET=02004B14
+ARM9Timestamp=8 ARM7Timestamp=3
+BOOT_RESULT BLOCKED
+
+The next dependency is loading the ROM-derived startup literal at 02004B14.
+Complete boot state, TCM, WRAM banking, IRQ delivery and rendering are unproven.
+PSP SDK failure was sandbox execution of legacy binaries; escalated build works.
+Package title: MPH M5 Call debug v3. Hardware result PENDING.
+Host UBSan regression PASS; log: logs/m5-debug-check.txt.
+Package destination: /mnt/voxelrw/MPH_M5_CALL_DEBUG/EBOOT.PBP
+SHA256: 86881ed3d204274bf76fa46678789cd7f7f482dced0fd91c0fbcd2ee4b9fe2d6
+Regression command: bash tools/check_m5_startup.sh
+Backup: checkpoints/m5-before-debug-v3.tar.gz
+
+Earlier progress notes (superseded where corrected above):
+
+HUNTERS PSP - FIRST STEP RESULTS - 2026-10-05
+
+CURRENT CORRECTION - ENTRY AUDIT (2026-10-05)
+Earlier claims below of successful guest execution are RETRACTED. All four
+entry calls used R15=0. Every generated entry rejects that PC via BAD_ENTRY
+before retiring instructions, while the old tester unconditionally printed
+PASS after return. The scratch seed did not fix PC or load ROM literal data.
+User feedback WRITE_TRACE=0 / VRAM WRITES=0 / NONZERO=0 is consistent with this.
+These are four shards from overlay 002, not four separate game banks.
+Confirmed: compiler/link/package progress, user-reported launch and icon.
+Not confirmed: guest execution on PSP, a displayed unseeded game image, DS
+VRAM emulation, or game boot. VISUAL_FRAME_READY printed before an unchecked
+display call, so that text alone is insufficient evidence of screen output.
+The corrected probe rejects faults and validates a known four-instruction
+RAM increment. See README.txt and tools/check_probe_entry.sh. Previous code,
+EBOOT, and documents are preserved in build/entry-audit-before/.
+The older milestone notes below are historical and superseded by this audit.
+
+DUAL-CPU FOUNDATION TEST
+Generated original ARM9/ARM7 fixtures and the PSP package build successfully.
+The host scheduler/IPC test passes its round-trip and rejects skipped ARM7,
+bad-PC, and bad-clock injections. Package SHA-256:
+5f917cacee3df77bc1bb719321f1c326e214c093c12e34c30f4be8a64a0b8130.
+Staged at /mnt/voxelrw/MPH_DUAL_CPU_TEST/EBOOT.PBP. It is a foundation test,
+not a Hunters or graphics test.
+HARDWARE PASS: PSP output matched the host result: ARM9/ARM7 execution,
+shared RAM 41 -> 42 -> 43, IPC round trip, clocks, scheduled event, and FIFO
+guards all passed.
+
+ENTRY AUDIT VALIDATION
+HOST PASS: reproduced BAD_ENTRY with INSN=0 and WRITES=0 for all four old
+calls. Corrected generated block 02104AA0 executes INSN=4, WRITES=1 and changes
+RAM 41 -> 42 with zero faults and the expected return. Missing branch and
+cross-boundary memory guards pass; a wrong expected result is rejected.
+Native check used undefined-behavior sanitizer: logs/probe-entry-host.txt.
+PSP build/link/package PASS: logs/probe-entry-psp-build.txt.
+PBP title/icon/executable verified: logs/probe-entry-package.json.
+SHA-256: 3a60358261dc7143229b39c7df14c86e2c4a2baefe387b55cf10c4ca66f48e94
+New test: /mnt/voxelrw/MPH_ENTRY_AUDIT/EBOOT.PBP. PSP HARDWARE TEST PENDING.
+
+DUAL-CPU NOTE
+The DS has ARM9 and ARM7 guest CPUs. The corrected probe is ARM9-only and does
+not claim DS boot. A real Hunters runtime needs both CPU banks, shared RAM,
+IPC/FIFO, interrupt delivery, and a deterministic scheduler. ARM7 work is a
+separate prerequisite for game startup, while the current audit remains useful
+as a narrow ARM9 generated-code test.
+
+RESULT: Host tools and synthetic PSP generated-C compilation PASS.
+UPDATE: Correct US revision-0 ROM found and verified; ROM blocker CLEARED.
+Available real game-code generation PASS: 18 of 266 declared banks generated.
+Full bank set INCOMPLETE: 248 captured runtime/coverage inputs are absent.
+Diagnostic EBOOTs launch; no playable EBOOT or complete DS runtime exists.
+
+SUPPORTED ROM FOUND ON RECHECK
+/mnt/voxelrw/Metroid Prime - Hunters (USA).nds
+Title: MP HUNTERS. Game code: AMHE. Revision: 0. Size: 67108864 bytes.
+SHA-1: 90164d1ac127ee5f9815ea4ae7de798c7b5fc629
+SHA-256: 7d0a98ff98e1b7c985d1f3d89b01730af1b2115061a4dfea847612d217a8b855
+Matches upstream exactly. Both local verifier and upstream preparation passed.
+ARM9 decompressed to 907736 bytes; ARM7 is 164964 bytes.
+All 18 overlays extracted, then independently checked against recorded SHA-1s.
+See logs/rom-usa-rev0.json, logs/hunters-generation-first-success.log and
+logs/game-bank-inventory.json. The original shared ROM is unchanged.
+
+EARLIER INCOMPATIBLE ROM (PRESERVED)
+/mnt/voxelrw/3274 - Metroid Prime Hunters (v01) (E)(FLaMEHaZE).nds
+Title: MP HUNTERS. Game code: AMHP. Revision: 1. Size: 67108864 bytes.
+SHA-1: bdcd1dea293e24c98d4c481430e90d21198985a5
+SHA-256: faac3ac98be17375b90916a3c12b5a9b8c220165fbb485cf179033f90839f97e
+This is European revision 1. The pinned upstream requires US AMHE revision 0.
+The unmodified upstream preparation script rejected the supplied SHA-1 (exit 1).
+Our read-only verifier independently records the mismatch (exit 2).
+No ROM bytes changed, and no US-only seeds were applied to this European ROM.
+See logs/rom-europe-rev1.json and logs/upstream-rom-check.log.
+
+TEST RESULTS
+PASS: Host recompiler build using GNU C++ 14.2.0 and pinned source dependencies.
+PASS: ARMv5TE decoder test.
+PASS: Interpreter cycle test.
+PASS: Upstream code-generation golden test (synthetic ARM/Thumb corpus).
+PASS: Four ROM-verifier negative tests: absent file, truncated header,
+      European header/read-only hashing, and US-looking header with invalid data.
+PASS: PSP GCC 4.3.5 compiles synthetic generated ARM9 C AND its dispatch table.
+      Both outputs verified as 32-bit little-endian MIPS relocatable ELF objects.
+      Body: text 60800 bytes, data 64 bytes, bss 0.
+      Dispatch: text 1360 bytes, data 4 bytes, bss 0.
+      These are fixture sizes, NOT estimates for the complete Hunters program.
+PASS: The patched header still compiles in native C99 and C++20 consumers.
+PASS: Saved host and PSP check scripts executed successfully; logs retained.
+PASS: Exact US ROM verification and upstream ARM9/ARM7/overlay preparation.
+PASS: Upstream overlay-0 root provenance check and mph_generate_banks target.
+PASS: Independent integrity check of all 18 extracted overlays.
+PASS: Generated 18 banks: 2 main, 14 overlay, 2 ARM7 relocation aliases.
+PASS: First real ROM-derived PSP compile: mph_arm9_ov002_29.c (35,766-byte
+      source) compiled cleanly to a 16,652-byte 32-bit MIPS relocatable object
+      (text 16,604, data 48, bss 0). No compiler diagnostics were emitted.
+      Repeat with bash tools/compile_real_bank.sh.
+PASS: Complete generated overlay-005 bank set compiled for PSP: four code
+      shards plus dispatch. Combined object sections: text 977,500 bytes,
+      data 2,384 bytes, bss 0. This is broader code coverage, still without
+      the full runner or hardware execution.
+PASS: Minimal PSP runtime shim linked the real overlay object into a PRX and
+      packaged a valid EBOOT.PBP. Artifact:
+      probe/EBOOT.PBP (SHA-256
+      9a6f88cd6cdb7c7272fff85e13d674eb32865c135f86e31b8415cb9e0af17bfb).
+      It includes the real generated function
+      mph_arm9_ov002_afunc_02120460 and prints BOOT, RUNTIME_INIT,
+      BANK_ENTER, CHECKPOINT_A, BANK_RETURN and PASS if the hardware path
+      returns. This is a link/package PASS, not yet a PSP execution PASS.
+LAUNCH ONLY: User hardware tests reached BANK_RETURN/PASS. Entry audit shows
+      this was an invalid-PC early return, not validated guest execution.
+INCOMPLETE: 248 further declared banks need runtime captures not in the public
+            checkout. This is a partial development build, not a release.
+NOT RUN: Desktop Hunters gameplay, complete PSP runtime, graphics, audio,
+         memory/performance profiling, or complete game-bank execution.
+
+LOCAL SOURCE FIXES
+The PSP C99 compiler initially rejected a duplicate NdsBusFastWin typedef in
+ndsrecomp/recompiler/armv4t/runtime_arm.h. Preserve the forward typedef and
+define the later struct without repeating the typedef. Struct fields/layout
+are unchanged. Saved as patches/0001-c99-bus-window-typedef.patch.
+Initial failure: logs/psp-codegen-compile-before-fix.log.
+Passing check: logs/psp-codegen-check.log.
+The first real-ROM build also failed because the upstream CMake custom command
+did not quote parentheses in the ROM filename. Added VERBATIM to that command.
+The exact original path now works, with no renaming or ROM copying required.
+Saved as patches/0002-rom-path-quoting.patch; before/after logs retained.
+
+REPEATABLE CHECKS
+cd /home/pspdev/hunters-psp
+bash tools/check_host.sh
+bash tools/check_psp_codegen.sh
+The second command needs legacy 32-bit executable support outside the sandbox.
+Inspect another ROM with:
+python3 tools/inspect_rom.py '/path/to/game.nds' --report logs/rom-check.json
+bash tools/prepare_game.sh '/mnt/voxelrw/Metroid Prime - Hunters (USA).nds'
+The preparation script intentionally permits a partial development bank set and
+prints the inventory separately. Generation success is NOT complete coverage.
+
+HISTORICAL NOTES (execution/graphics claims superseded by entry audit above)
+The next-bank link probe selected ov002_00 and compiled its C shard, but linking exposed required runtime helpers absent from the minimal shim (dispatch/branch/link, arithmetic flags, call-return, and 16-bit memory helpers). The call was reverted; no broken EBOOT was shipped. Implement those helpers incrementally, then retry ov002_00 behind a second checkpoint.
+The helper slice is now linked and packaged as an experimental two-bank EBOOT in /mnt/voxelrw/MPH_PROBE_BANK2/EBOOT.PBP. It keeps ov002_29 first, then calls ov002_00 entry 021025AC and prints CHECKPOINT_B. SHA-256: acf0aeb033c9706decde4588d2d9c1ec3c9e19fe909eaf8becb5ee9c710fd839. The added helpers are minimal diagnostic shims; hardware result is not yet claimed.
+HARDWARE PASS: bank-2 EBOOT launched on PSP and passed both checkpoints, including ov002_00, with BANK_RETURN/PASS. This is now the two-bank diagnostic baseline.
+The three-bank probe adds ov002_01 entry 0210329C after checkpoints A/B. It links cleanly; PRX size is 2,231,534 bytes and EBOOT SHA-256 is d94999adfa316de9ddb21573fe5b6e646da750186bb66e6319845648b9f26ff5. It is staged at /mnt/voxelrw/MPH_PROBE_BANK3/EBOOT.PBP for hardware validation.
+HARDWARE PASS: bank-3 reached CHECKPOINT_A, CHECKPOINT_B, and CHECKPOINT_C on PSP; each bank returned cleanly with BANK_RETURN/PASS.
+HARDWARE PASS: bank-4 added ov002_02 and reached CHECKPOINT_D on PSP; all four banks returned BANK_RETURN/PASS.
+VISUAL HARDWARE PASS: the four-bank visual build displayed the PSP framebuffer test after VISUAL_FRAME_READY. The display path is confirmed; real DS VRAM data is the next integration step.
+VRAM BRIDGE HARDWARE PASS: the memory-backed DS 15-bit pixel frame displayed after VRAM_SOURCE scratch / VISUAL_FRAME_READY. The next gate is replacing the seeded frame with generated-code VRAM writes.
+GENERATED-MEMORY VISUAL PASS: the unseeded four-bank build reached VISUAL_FRAME_READY using generated scratch memory. Next is mapping the actual DS VRAM address range.
+The shared probe EBOOT was rebuilt with the creature-focused 144x80 ICON0.PNG thumbnail. Build completed with BUILD_PRX=1; package slots contain PARAM.SFO, ICON0.PNG (26737 bytes), and mph_probe.prx (157190 bytes). SHA-256: 7731d7d8ac6768081d8be03d7e6af54ad92c275324bdbbbf8254901c54e3b8d9. It is copied to /mnt/voxelrw/MPH_PROBE/EBOOT.PBP. Hardware retest passed: thumbnail displayed and the real-bank probe returned BANK_RETURN/PASS.
+No further ROM selection is needed: use the verified US revision 0 above.
+The hardware probe has passed. Preserve this EBOOT as the known-good baseline.
+Next, add a second generated bank behind the same diagnostic runtime, then
+replace the one-function call with a controlled dispatch sequence. Keep the
+BOOT -> PASS trace for every increment. Then measure linked size and
+memory. After that, select a viable full-runtime/toolchain path and establish a desktop
+baseline. Inventory or regenerate missing runtime captures before claiming
+full coverage. ARM9 main generated C is 182349086 bytes across 16 shards;
+ARM7 main generated C is 9312854 bytes across 4 shards. These are C-source
+sizes, not PSP memory use or executable sizes; measure linked code separately.
+The desktop cartridge loader holds two full ROM copies (at least 128 MiB for
+this cartridge during load), so PSP needs file-backed reads with bounded caching.
+The full runtime uses C++20, beyond the current PSP GCC 4.3.5 toolchain; select
+a modern PSP toolchain or a deliberately reduced compatible runtime before
+attempting to compile it. The successful C fixture does not solve that issue.
+
+USER REQUIREMENTS
+Keep OoT paused and preserved.
+Always provide diagnostics, repeatable tests, pass/fail and known-good artifacts.
+Later: a left-side PSP button switches the displayed DS top/bottom screen.
+Exact button deferred; switching the view must not stop emulating either screen.
+
+M0 DELTA AUDIT COMPLETE: docs/UPSTREAM_DELTA_2026-10-06.md records the pinned
+runtime boundary and PSP action for every required subsystem.
+M1 HOST PASS: the PC-keyed dispatch table entered real ROM-derived overlay-2
+code at 0x02104AA0. It executed 4 instructions, changed controlled RAM 41 ->
+42, used native dispatch once, rejected zero entries, and raised zero faults.
+Log: logs/probe-entry-host-m1.txt.
+M1 PSP PACKAGE READY: /mnt/voxelrw/MPH_M1_REAL_ARM9/EBOOT.PBP, SHA-256
+fc2fa40cfb3dc644ff428f371378f221c8aac488d58738b37b7338fd998f60e5.
+PSP HARDWARE PASS: M1 trace matched the host result. This proves one real
+generated ARM9 block only; VRAM, game boot, and a rendered frame remain unproven.
+M2 HOST PASS: authentic ARM7 entry 0x027E8A8C executed 2 instructions with
+ controlled stack/return state, native dispatch once, zero rejected entries,
+ and zero faults. Log: logs/probe-entry-host-m2.txt.
+M2 PSP PACKAGE READY: /mnt/voxelrw/MPH_M2_REAL_ARM7/EBOOT.PBP, SHA-256
+39eea8af11b88e46072009dee8342526a241bfcb635e423d3fba24211a5e1a7c.
+ Rebuilt with the Hunters icon. PSP HARDWARE PASS was already reported for
+ M2: the real ARM7 generated block executed with the expected trace. This
+ package is the icon-correct retest artifact. VRAM remains deferred.
+M3 HOST PASS: separate m3-probe schedules authentic ARM9 0x02104AA0 and ARM7
+ 0x027E8A8C entries. ARM9_REAL_EXEC, ARM7_REAL_EXEC, CPU_STATE, CLOCKS, and
+ TIMESTAMPS_ADVANCED pass with FAULTS=0. Log: logs/m3-real-dual-host.txt.
+M3 PSP PACKAGE READY: /mnt/voxelrw/MPH_M3_REAL_DUAL/EBOOT.PBP, SHA-256
+7bd5b55384c576d7b316065b711c71d87fb962989d17d5b96848a326b8008ea7.
+ PSP HARDWARE PASS: user trace matched host. Real ARM9 and ARM7 entries ran
+ under the scheduler with advancing timestamps and no faults. This is the
+ accepted M3 result. IPC, IRQ, VRAM, and game boot remain separate gates.
+M4 HOST PASS: ARM9 authentic store changed shared WRAM 41 -> 42, then ARM7's
+ authentic ldm/bx block read that same address as R4=42 under the scheduler.
+ Log: logs/m4-shared-wram-host.txt.
+M4 PSP PACKAGE READY: /mnt/voxelrw/MPH_M4_SHARED_WRAM/EBOOT.PBP, SHA-256
+ c30595b2f9babe15839790bf7c982237e87325bdcbf282b7545b5906b425fb99.
+ PSP HARDWARE PASS: user trace matched host. Authentic ARM9 shared-WRAM write
+ was observed by authentic ARM7 under the scheduler. This is the accepted M4
+ result. IPC, IRQ, VRAM, and boot remain open.
+M5 DIRECT ENTRY AUDIT: authentic startup entries are ARM9 0x02004800 and
+ ARM7 0x02380000. Linking them against the M3 shim exposed the required SWI,
+ CP15/coprocessor, banked-register, SPSR, exception-return, and SBC helpers.
+ See docs/M5_STARTUP_TRACE.md. No startup pass is claimed.
+M5 PACKAGE READY: /mnt/voxelrw/MPH_M5_STARTUP_TRACE/EBOOT.PBP, SHA-256
+ 95fcf57d48da623571c72308c2068e5c175ef796641f49037f056233c248952e.
+ Host trace reaches ARM9 startup for 2 instructions, then stops at the first
+ unimplemented DS I/O write 0x04000208 (IME/interrupt control boundary).
+ Log: logs/m5-startup-host.txt. This is a diagnostic boundary, not a boot pass.
+M4 VRAM HOST PASS: the authentic ARM9 store targets VRAM 0x06000000 and the
+ authentic ARM7 block reads back 42 under the scheduler. Host result has zero
+ faults and one VRAM write. PSP package: /mnt/voxelrw/MPH_M4_SHARED_VRAM/EBOOT.PBP,
+ SHA-256 1695e89952e33f48662232307db7a7a18a5fa1364e282a42615658784a1b598c.
+ PSP hardware VRAM execution is pending.
+
+ACTUAL PSP HARDWARE STATE (user-reported)
+M1 REAL ARM9: PASS — generated ARM9 block executed and matched host.
+M2 REAL ARM7: PASS — generated ARM7 block executed and matched host.
+M3 REAL DUAL CPU: PASS — both generated CPUs ran under the scheduler.
+M4 SHARED WRAM: PASS — ARM7 observed the ARM9 result.
+M4 SHARED VRAM: NOT TESTED — host-only artifact; do not claim PSP VRAM.
+M5 DIRECT STARTUP: NOT STARTED — blocked on startup ABI helpers.
+
+M5 IME FIX v2 (2026-10-06)
+Original M5 hardware failure acknowledged from /mnt/voxelrw/README_CODEX.txt.
+Generated instruction 02004804 stores 04000000 to 04000208. The note's
+00400208 transcription differs; source and host establish 04000208.
+Implemented per-CPU IME bit-0 mask/readback and IRQ pending recomputation,
+clearing the fast deadline as pinned runner/src/io.cpp does. IRQ exception
+handlers are still unsupported and fail closed. Other startup helpers remain
+incomplete; their previous link stubs were not implementations.
+Removed M4 fixture expectations and hard-coded rejected-entry text from M5.
+UBSan host checks pass for IME widths, masking, CPU isolation, pending state,
+wrong address rejection, and both authentic startup entries crossing IME.
+Combined trace: ARM9 INSN=3, IME writes=1, rejected entries=0, then
+UNSUPPORTED_CALL at 02004A5C. ARM7 is not dispatched after the ARM9 fault.
+Isolated ARM7 diagnostic reaches BAD_READ at 023800CC (ROM literal).
+Repeat: bash tools/check_m5_startup.sh
+Next work: native call dispatch and proper ROM-backed bus/startup state.
+PSP package: /mnt/voxelrw/MPH_M5_IME_FIX/EBOOT.PBP
+SHA256 a2e2e08fd46daadf2b6efd883e8b99224ee2e6fbba681ea999a811bc4363289e
+PSP build/copy verified; new hardware result PENDING. Boot remains BLOCKED.
+Original M5 preserved in checkpoints/m5-before-ime-fix.tar.gz and shared folder.
+Scope correction: M4 used controlled shared main RAM (02000100), not hardware
+WRAM bank mapping or an authentic startup handshake. Reported device passes
+remain valid for those diagnostic blocks only. The VRAM alias probe also does
+not establish DS VRAM banking or game rendering.
+
+2026-10-13 v11 HARDWARE LAUNCH PASS / v12 ARM7 REPAIR
+User confirmed v11 launches and reported ARM7 unsupported 027E884C ->
+027E8B50, display register activity=1, real VRAM=0. Launch repair is accepted.
+v12 registers the existing HuntersRecomp ARM7 alias and the direct
+call/branch/fall-through closure of admitted aliases (3274 entries, 2784
+previous entries retained). Host: repaired function entries=1 returns=1,
+zero rejected entries, then ARM9 missing call 020083B4 -> 020663C4.
+Startup mapped VRAM writes=167936, display=23, palette=512, OAM=512.
+These are startup writes, not proof of a rendered frame.
+Host ABI/IRQ/autoload/VRAM regressions and package/memory checks PASS.
+EBOOT SHA256 bf90a3b1ddb747616eb61f937829d3c417a65a4f5ef7371a2e1f5f826d976bd0
+MEMSIZE=1; load memory=31714300 bytes. v12 hardware PENDING.
+Source/reference analysis: docs/M5_ARM7_2026-10-13.md.
+Known-launch v11 preserved in checkpoints/m5-v11-launched/.
+
+2026-10-14: User confirmed v12 test passes on PSP. ARM7 repair/startup VRAM
+milestone is now hardware-confirmed. Preserve checkpoints/m5-v12-hardware-pass/.
+Next authorized work is ARM9 call 020083B4 -> 020663C4.

@@ -1,0 +1,19 @@
+diff --git a/recompiler/armv4t/runtime_arm.h b/recompiler/armv4t/runtime_arm.h
+index 9503124..828ce32 100644
+--- a/recompiler/armv4t/runtime_arm.h
++++ b/recompiler/armv4t/runtime_arm.h
+@@ -231,12 +231,12 @@ extern uint32_t g_runtime_deep_trace;
+ // backing with its parallel Tier-3 provenance arrays. data == NULL means
+ // the window is not fast-servable right now (e.g. ARM9 shared-WRAM view
+ // with WRAMCNT mode 3) and accesses take the slow path.
+-typedef struct NdsBusFastWin {
++struct NdsBusFastWin {
+     uint8_t*  data;     // backing bytes (window base already applied)
+     uint8_t*  written;  // per-byte write-provenance flags (parallel)
+     uint32_t* gen;      // per-4KiB-page provenance generations (parallel)
+     uint32_t  mask;     // mirror mask: off = addr & mask (window-relative)
+-} NdsBusFastWin;
++};
+ 
+ extern NdsBusFastWin g_busf_main;        // 0x02000000..0x02FFFFFF, both CPUs
+ extern NdsBusFastWin g_busf_wram_lo[2];  // 0x03000000..0x037FFFFF, per CPU
