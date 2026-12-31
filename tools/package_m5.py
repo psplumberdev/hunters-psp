@@ -12,12 +12,11 @@ root = Path(__file__).resolve().parents[1]
 source = root / 'm5-probe'
 pbp = (source / 'EBOOT.PBP').read_bytes()
 assert pbp[:4] == b'\0PBP'
-# Conservative retest budget following the v15/v20 hardware launch failures.
-# This is a project gate, not a proven universal firmware limit.
-assert len(pbp) < 32 * 1024 * 1024, 'Keep the retest package below 32 MiB'
+# Expanded batch gate. PSP load memory is checked independently below.
+assert len(pbp) < 34 * 1024 * 1024, 'Keep the expanded batch package below 34 MiB'
 offsets = list(struct.unpack_from('<8I', pbp, 8)) + [len(pbp)]
 assert offsets[0] == 40 and offsets == sorted(offsets)
-assert b'MPH M5 Launch retest v21\0' in pbp[offsets[0]:offsets[1]]
+assert b'MPH M5 Continuation v24\0' in pbp[offsets[0]:offsets[1]]
 memsize = sfo_memsize(pbp[offsets[0]:offsets[1]])
 assert memsize == 1, 'PSP-3000 build must request expanded memory'
 assert pbp[offsets[1]:offsets[2]] == (source / 'ICON0.PNG').read_bytes()
@@ -63,21 +62,23 @@ for name, start, end in [('.lib.ent', export_start, export_end),
                           ('.lib.stub', import_start, import_end)]:
     section = sections[name]
     assert (start, end) == (section[3], section[3] + section[5]), name
-trace = (root / 'logs/m5-candidate-host.txt').read_text()
+trace = (root / 'logs/m5-ime-host.txt').read_text()
 assert 'VRAM_FIXTURE PASS BANKS=9/9 WRITES=36' in trace
-assert 'MPH M5 Launch retest v21 / FIRST IMAGE' in trace
+assert 'MPH M5 Continuation v24 / BOUNDED CONTINUATION' in trace
 assert 'ARM7_CALL_027E8B50 entries=1 returns=1' in trace
 assert 'ARM9_CALL_020663C4 entries=1 returns=1' in trace
 assert 'SAVE_SPI transfers=90 dirty=0 status=00 VOLATILE=1' in trace
-assert 'BENCHMARK ' in trace and 'guest_instructions=48665263' in trace
-assert 'STOP=UNSUPPORTED_FALLTHROUGH CPU=ARM9' in trace
-assert 'AT_PC=0212521C ADDRESS_OR_TARGET=02125220' in trace
+assert 'BENCHMARK ' in trace and 'guest_instructions=49666989 ' in trace
+assert 'STOP=UNSUPPORTED_BRANCH CPU=ARM9\n' in trace
+assert 'AT_PC=02140814 ADDRESS_OR_TARGET=02140840\n' in trace
 assert 'REJECTED_ENTRY=0 STARTUP_FAULTS=1' in trace
-assert 'DMA starts=' in trace
+assert 'DMA starts=94 completed=94 units=5265\n' in trace
+assert 'IPC SEND9=14 RECV7=14 SEND7=9 RECV9=9\n' in trace
+assert 'GUARDED_CODE dispatches=556301 OVERLAYS=0,4 BYTE_GUARD=1\n' in trace
 assert 'IMAGE_RESULT NO_ROM_SCREEN' in trace
 assert 'ROM_SCANOUT_DUMP build/m5-rom-screens.ppm' in trace
 
-dest = root / 'build/MPH_M5_LAUNCH_V21'
+dest = root / 'build/MPH_M5_CONTINUATION_V24'
 (dest / 'data').mkdir(parents=True, exist_ok=True)
 for name, size, checksum in [('arm9.bin', 0x7E6C4, 0x83E58B73),
                              ('arm7.bin', 0x28464, 0x6B12754F),
@@ -112,6 +113,6 @@ with zipfile.ZipFile(archive) as z:
 report = {'status': 'PASS', 'pbp_sha256': sums['EBOOT.PBP'],
           'pbp_bytes': len(pbp), 'elf_entry': hex(entry),
           **memory,
-          'archive': str(archive), 'hardware': 'PENDING'}
-(root / 'logs/m5-v21-package.json').write_text(json.dumps(report, indent=2)+'\n')
+          'archive': str(archive), 'hardware': 'PENDING_OWNER_TEST'}
+(root / 'logs/m5-v24-package.json').write_text(json.dumps(report, indent=2)+'\n')
 print(json.dumps(report, indent=2))

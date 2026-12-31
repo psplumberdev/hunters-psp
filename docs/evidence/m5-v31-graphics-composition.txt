@@ -1,0 +1,100 @@
+M5 V31 GRAPHICS COMPOSITION - 2026-12-13
+
+Scope
+Continue the existing Hunters recomp graphics fixes at low cost. Preserve
+the dirty source tree, all previous packages and the unchanged guest banks.
+The owner's earlier reset was a Codex reset, not a new PSP crash report.
+
+Causes and fixes
+- The same translucent polygon ID could blend a pixel repeatedly. Track
+  the most recent translucent ID per pixel, reject duplicates, and reset
+  the sentinel on clear or an opaque write. All IDs 0..63 remain valid.
+- ALPHA_TEST_REF was ignored. Reject final shaded alpha <= the threshold
+  when DISP3DCNT enables alpha testing; rejected pixels do not write depth.
+- 3D BG0 previously blended with the backdrop before considering BG layers
+  underneath. Keep the front and immediately next visible layer, apply
+  priority/OAM ties, and select only that second layer for color effects.
+- Implement BLDCNT/BLDALPHA/BLDY alpha and brightness effects, clamped
+  coefficients/saturation, semi-transparent OBJ and per-pixel 3D alpha.
+- Apply main-engine 3D BG0 horizontal scrolling modulo 512, with a 256-pixel
+  transparent half. Engine B does not inherit the main-engine 3D flag.
+- Report alpha-test and duplicate-ID rejection counters. Polygon rendering
+  remains explicitly order=SUBMISSION; full sorting is NOT implemented.
+- Add host-only --later, bounded by 1024 windows/256M ARM9 instructions,
+  targeting display frame 180. Default PSP capture limits remain unchanged.
+
+Executable-integrated regression
+test_graphics_composition.c uses real bus writes/geometry commands and
+scanout, with hand-calculated expected RGB555 values. The identical source
+compiled against preserved V30 fails 13 of 20 assertions. Current V31 passes
+all 20, including IDs/reset, alpha thresholds, layer selection, brightness,
+coefficient limits, priority ties, scrolling and semi-transparent sprites.
+The test is part of tools/test_m5_current.sh, not a detached image generator.
+Nine focused GCC 14 UBSan executables pass:
+  test_math_widths, test_gx3d_regression, test_gx3d_texture,
+  test_gx3d_texture_mmio, test_graphics_composition, test_gx3d,
+  test_display, test_obj_mapping, test_dma.
+Six memory-budget unit tests pass. The full historical CPU suite was not
+rerun. An initial combined build/test shell ended with status 143 during
+cartridge checking; rerunning the already-built main separately completed
+with exit 0. The successful full main.log is the packaged startup evidence.
+
+Default real startup and inspected images
+STOP=NONE; REJECTED_ENTRY=0; STARTUP_FAULTS=0.
+72,183,678 total guest instructions; first visible frame 44; final frame 60;
+settled=1; 24 published frames; zero raster-budget hits.
+Duplicate-ID rejection executes on the real ROM stream: 8,218 pixels.
+Alpha reference=0 and alpha rejection=0: threshold behavior is fixture-tested,
+not exercised by this startup stream. modes_unverified=2 remains sorting.
+Scanout hashes A=F4A6FB65/B=3910DDC5, unchanged from V30 at this endpoint.
+hunters-host.png: recognizable coral Nintendo logo on lower white DS screen;
+upper screen white. Same final logo does not negate intermediate/fixture fixes.
+composition-fixture.png: olive triangle (red blended with green) on green,
+with the other screen white. All images are lossless renderer PPM conversions,
+not AI artwork or physical PSP screenshots.
+BOOT_RESULT=INCOMPLETE and GRAPHICS_CORRECTNESS=UNVERIFIED remain explicit.
+
+Later host-only check
+The same executable with --later reaches frame 180, exit 0, STOP=NONE,
+REJECTED_ENTRY=0 and STARTUP_FAULTS=0; 201,258,674 guest instructions.
+144 published frames; zero raster-budget hits; 63,399 duplicate-ID rejects.
+Actual inspected hunters-host-later.png still shows the Nintendo logo,
+now brighter red, with the other screen white. It is NOT a title/menu frame.
+Scanout hashes A=79EE3925/B=3910DDC5. Host time=42,923,372 microseconds;
+this is neither a PSP performance result nor a gameplay benchmark.
+The default capture is preserved separately and restored before packaging.
+
+Build and delivery identity
+Stage: /mnt/voxelrw/HUNTERS_GRAPHICS_V31_BUILD/stage
+Build/evidence root: /mnt/voxelrw/HUNTERS_GRAPHICS_V31_BUILD
+PSP compiler: legacy minpspw psp-gcc 4.3.5. Rebuilt main and PARAM.SFO,
+reused unchanged 839-body overlay and startup objects; no bank expansion.
+V31 EBOOT bytes: 32,493,699
+EBOOT SHA256:
+e55897c1b5f7a17b9d538b7b7217e538ecb41b83fe2b80d9156820745e83c5d6
+ELF load bytes=38,938,524; MEMSIZE=1; RAM above ELF=14,538,828 bytes.
+Static memory fit does not prove stable physical hardware execution.
+The Voxel share does not permit symlinks, so the stage uses actual copied
+data and required vendor sources/headers. Share clock skew was reported by
+make; main was explicitly forced to rebuild and PARAM.SFO regenerated.
+Packaging verifies current source identity, embedded ELF load segments,
+required loader sections, ROM identity, test logs and folder/ZIP checksums.
+Delivery: /mnt/voxelrw/MPH_M5_GRAPHICS_COMPOSITION_V31 and matching ZIP.
+This owner-local bundle contains ROM data; do not publish it.
+
+References and remaining limits
+Behavior checked against https://mgba-emu.github.io/gbatek/ (alpha testing,
+blending, 2D special effects and 3D scrolling), and vendored melonDS:
+  vendor/ndsrecomp/runner/vendor/melonds/GPU3D_Soft.cpp
+  parent ndsrecomp revision 74efebb5a462e11f2e7eb42f54037d81fa056243;
+  vendor/ndsrecomp/third_party/melonDS/src/GPU2D_Soft.cpp
+  melonDS revision e3fa6f4224e0d706df3ee262ae41cfb0deadc593.
+References are GPL-3.0-or-later; no reference implementation was copied.
+Full polygon sorting, exact edge/depth/DS color precision, wireframe,
+toon/shadow/fog, windows, extended palettes, mosaic, affine/bitmap OBJ and
+cycle-accurate FIFO timing remain incomplete or unverified. RGB555 effects
+do not establish exact DS intermediate-color rounding. PSP GU substitution
+is deferred until the CPU reference path has matching reference evidence.
+Physical V31 hardware execution remains UNTESTED. Copy the separate folder
+to PSP/GAME on PSP-3000; return mph_m5.log, psp-rom-screens.ppm and a photo.
+L switches DS screens; SELECT toggles diagnostics; HOME exits.

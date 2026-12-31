@@ -1,0 +1,29 @@
+M5 v22 melonDS capture/checkpoint validation
+============================================
+
+Date: 2026-12-11
+
+Command:
+  python3 tools/validate_melonds_capture.py
+
+Result: PASS
+
+The validator rebuilt the pinned host capture executable, then performed two
+independent continuous melonDS runs against the same local ROM. Each run
+captured synchronized top and bottom framebuffer PNGs at frames 120, 600, 900,
+and 1800, with a CSV manifest recording the active front buffer.
+
+Checks:
+  - PNG signature and dimensions: 256x192 for every screen/checkpoint
+  - checkpoint ordering and complete coverage: PASS
+  - independent run hash equality: PASS
+  - unique top-frame images: 4
+  - unique bottom-frame images: 3
+  - top/bottom screen differences: 3 of 4 checkpoints
+
+ROM SHA256:
+  7d0a98ff98e1b7c985d1f3d89b01730af1b2115061a4dfea847612d217a8b855
+
+The final machine-readable report is build/melon-final-validation/report.json/melonds-capture-validation.json.
+The capture remains host reference evidence: this direct-boot/free-BIOS path
+does not yet claim a playable Hunters title screen.

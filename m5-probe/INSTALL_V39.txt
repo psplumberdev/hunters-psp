@@ -1,0 +1,40 @@
+MPH M5 V39 - PERFORMANCE TESTER - PSP-3000
+
+Copy this entire folder to ms0:/PSP/GAME/MPH_M5_V39_PERFORMANCE/.
+Keep data/ next to EBOOT.PBP. Keep V38 as a separate fallback.
+Local owner testing only: contains game data; do not distribute.
+
+Changes from V38:
+- Engine-A display capture writes back into VRAM and completes at VBlank,
+  independently of presentation frame skipping. This restores an image on
+  the previously black screen in host title/menu tests.
+- Keeps normal dispatch and existing overlay/ITCM byte guards. An experimental
+  direct-link cache was tested, but was 3.9% slower in the repeated host startup
+  benchmark, so it is NOT enabled in this tester. No PSP speedup is claimed.
+- Capture completion/unsupported flags are included in periodic PERF logs.
+- Keeps V38's 333 MHz clock, three-frame presentation interval, 64-cycle
+  slices, automatic continuation, and skipped startup screenshot write.
+
+Controls (unchanged):
+  START  = DS Start; resume when paused
+  SELECT = pause / diagnostics
+  L      = switch displayed DS engine
+  HOME   = exit
+Touch/analog controls are not implemented in this tester.
+
+This is NOT a claim of full-speed or fully playable gameplay. Host tests
+cannot establish physical PSP behavior or speed. Display capture uses the
+existing software compositor and scanline-end timing, not dot-accurate
+rendering. Display-FIFO capture is still unsupported and is logged.
+The scripted host run reaches NEW GAME! at frame 3300 but still does not
+enter gameplay. The black display is fixed in that run; the remaining
+new-game stall is a separate unresolved issue.
+
+Please return mph_m5.log from this folder after testing, including:
+  MPH M5 v39 PERFORMANCE MODE
+  VIEWER_START and VIEWER_RUNNING
+  PERF ... fps_x100=... capture=... cap_unsupported=...
+  any EXECUTION BLOCKED / STOP= line
+fps_x100=100 means 1 DS frame/second; normal DS speed is about 6000.
+If it hangs or powers off, return whatever log was written and describe
+the last visible screen. Do not infer the version from the PSP file date.

@@ -1,0 +1,117 @@
+M5 V29 GRAPHICS REPAIR DIAGNOSTIC - 2026-12-13
+
+FOLLOW-UP: Owner clarified "i.reset.codex". The ambiguous reset was Codex,
+NOT a new PSP reset report. Historical uncertainty below is resolved; V29
+still has no physical-device test evidence.
+
+Scope: continue the owner's recomp graphics fixes and deliver a separate
+PSP test with actual renderer images. No bank expansion or emulator-track
+changes. Existing dirty changes, V28 stage and V28 delivery are preserved.
+
+Owner evidence and reset ambiguity:
+The owner reported V28 completed and described a horizontal top bar with
+working DS-screen/diagnostics switching. The Voxel mph_m5.log is V28, with
+STOP=NONE, rejected entries=0, faults=0, 53,916,688 guest instructions,
+14 triangles and scanout hashes A=547DDDC5/B=3910DDC5. It ends at OBJ_PIXELS;
+it does not contain a screenshot-save or framebuffer-success record.
+Raw log SHA256:
+8677b33be34c39742eb010ea3554b4fe3c3d4019606cd25cf02c6615e0a58804
+No PSP screenshot was located. The latest owner message is "it.reset";
+whether this means the PSP, Codex or computer is not yet established.
+The shared log has not changed. Clarification was requested. V29 was not
+delivered when that message arrived, so it is not evidence of a V29 reset.
+Do not infer stable hardware acceptance or a diagnosed reset cause.
+
+Implemented fixes:
+- SQRT uses the full 32/64-bit operand width and a 64-bit trial value.
+  DIV status no longer tests only the low divisor word in wide modes.
+- Independent homogeneous winding test gives front/back polygon masks their
+  correct orientation. BEGIN latches pending polygon attributes.
+- Clip against Z/Y/X planes without dropping every eye-plane crossing;
+  honor the far-plane clipping flag; protect intermediate arithmetic.
+- VIEWPORT wrap behavior replaces an invented full-screen fallback.
+- Separate construction, completed and displayed 3D buffers. SWAP completes
+  construction; VBlank publishes it. Reset depth and budgets per frame;
+  record budget hits. FIFO stall timing is still approximate.
+- Correct OBJ 1D/2D 4/8bpp tile bases, row/column addressing and boundary
+  selection; preserve lower OAM index on ties; brightness follows OBJ
+  composition. Do not draw OBJ in display-off/LCDC modes. Flag unsupported
+  OBJ modes where encountered instead of drawing them as normal sprites.
+- Capture continues for 16 frames after the first nonuniform frame, with a
+  256-window bound if that never happens. Uniform captures remain viewable.
+  This is a stopped diagnostic snapshot, not a live gameplay loop.
+- Repair the mismatched DISPLAY_BG printf arguments. Label capture pixel
+  uniformity honestly and count unsupported texture/normal/material commands.
+  Write screenshot data by rows to reduce memory-stick write overhead.
+
+References and licensing:
+Behavior was checked against local ndsrecomp's vendored melonDS GPU3D.cpp
+(GPL-3.0-or-later; parent ndsrecomp revision
+74efebb5a462e11f2e7eb42f54037d81fa056243) and the GBATEK transcription hosted
+at https://mgba-emu.github.io/gbatek/ for DS geometry/OBJ addressing.
+The winding arithmetic and regression fixtures are independently written;
+no reference implementation was copied into the renderer. Wide-SQRT tests
+use a separate binary-search integer-root oracle, not the runtime algorithm.
+
+Build identity:
+Repository commit 2901a37418335f130ef6527527a9c2b013682411 plus dirty changes.
+Exact source snapshot hashes: package evidence/source-sha256.json.
+Stage: m5-v29-stage, keeping the unchanged 839-body PSP overlay selection.
+Current main.c, gx3d_cpu.h, render2d.h, present_psp.h and Makefile match the
+stage. PSP main rebuilt with minpspw psp-gcc 4.3.5; unchanged startup/overlay
+objects reused. Host runtime/tests use GCC 14 and UBSan; unchanged sanitized
+guest-bank objects reused for the real startup executable only.
+EBOOT bytes: 32,484,919
+EBOOT SHA256:
+9a2a8ecec301d7f1439b9d579709b76ff866a7d171f337898301290c92e23944
+SFO MEMSIZE=1; ELF load=38,779,868 bytes; expanded memory above load end=
+14,697,484 bytes. This static fit check does not prove hardware stability.
+
+Final verification:
+- Six UBSan executables PASS: math widths, geometry regression, geometry
+  MMIO/compositor, display/scanout, OBJ mapping and DMA. Math includes 8,192
+  independent integer-root cases plus known boundaries and DIV modes 0-3.
+- Six Python memory-budget unit tests PASS; final PSP ELF memory gate PASS.
+- Host startup: 71,309,254 guest instructions; 256 windows; 59 display frames;
+  STOP=NONE, REJECTED_ENTRY=0, STARTUP_FAULTS=0.
+- Geometry: 7,280 vertices, 6,360 triangle attempts, 4,016 triangles;
+  reject_clip=2,838, reject_cull=0, reject_area=250, swaps=24,
+  published=23, budget_hits=0. Independent culling tests cover both windings.
+- Actual guest stream: 160 texture, 138 normal and 276 material commands
+  reach paths that remain unimplemented. Zero CPU faults is NOT a graphics
+  correctness result, and zero 2D unsupported flags is NOT full 3D support.
+- IMAGE_RESULT=UNIFORM_CAPTURE; first_frame=0, final_frame=59, settled=0;
+  A=F8325DC5/B=3910DDC5. Inspected final PNG: solid white upper screen and
+  solid green lower screen after screen routing. No recognizable Hunters
+  title/menu/scene. Texture, lighting, full blending and precise FIFO timing
+  remain unfinished. These are host captures, not hardware screenshots.
+- Inspected actual geometry-regressions.png: red front-face triangle,
+  green near-clipped polygon, blue small-viewport triangle, and green
+  next-frame-depth triangle. Separate MMIO/compositor red-triangle fixture
+  also inspected. These PNGs are lossless conversions of renderer PPMs,
+  with no generated artwork standing in for game output.
+- Full historical CPU regression suite NOT rerun. An earlier longer host
+  run was intermediate only; final evidence is host/main.log and the final
+  six test logs. No physical V29 execution has been observed.
+
+Reproduction from the repository root after staging current sources:
+PATH=/home/pspdev/minpspw-sdk/bin:$PATH \
+ LD_LIBRARY_PATH=/home/pspdev/toolchains/legacy-psp-libs/root/usr/lib \
+ make -C m5-v29-stage -j1 -W main.c
+bash tools/test_m5_current.sh /home/pspdev/hunters-psp/m5-v29-stage \
+ /mnt/voxelrw/HUNTERS_GRAPHICS_V29_BUILD/host
+python3 -m unittest discover -s tools -p test_m5_memory.py
+python3 tools/check_m5_memory.py m5-v29-stage/mph_m5.elf \
+ --sfo m5-v29-stage/PARAM.SFO
+python3 tools/package_m5_current.py /home/pspdev/hunters-psp/m5-v29-stage \
+ /mnt/voxelrw/HUNTERS_GRAPHICS_V29_BUILD \
+ /mnt/voxelrw/MPH_M5_GRAPHICS_REPAIR_V29
+Package requires a new destination and checks the embedded ELF load segments,
+loader sections, current source identity, memory and folder/ZIP checksums.
+Owner-local data included; do not publish the ROM-containing bundle.
+
+Next: clarify which device reset and at what action. Preserve the old log.
+V29's reset status is UNTESTED, not fixed. For a subsequent owner test,
+return the V29 mph_m5.log, psp-rom-screens.ppm and a photo. Further renderer
+work should begin with a bounded texture/lighting command fixture and a
+matching reference frame, not another bank expansion or a gameplay claim.

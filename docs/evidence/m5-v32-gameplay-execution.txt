@@ -1,0 +1,119 @@
+M5 V32 GUARDED GAMEPLAY-EXECUTION INVESTIGATION - 2026-12-14
+
+Scope and diagnosis
+Owner requested investigation and fixes for gameplay execution in the
+existing recomp. This work does not switch to the separate emulator track.
+Preserve previous builds, owner data and the dirty tree. No gameplay route
+or performance matrix was run; these are bounded startup/frontier probes.
+
+Three distinct limitations were found:
+1. V31 intentionally latched rom_capture_done at frame 60 (180 for --later),
+   stopped the CPU scheduler and opened an image viewer. It did not execute
+   gameplay after displaying the capture. KEYINPUT always returned released.
+2. Timer registers 04000100..0400010F fell through to zero reads/ignored
+   writes. Actual Hunters startup configures and reads timers on BOTH CPUs.
+   This is a real missing subsystem, not by itself the frame-280 stop cause.
+3. Extending the existing runtime to a requested 600 frames exposes
+   UNSUPPORTED_FALLTHROUGH at frame 280: ARM9 02141C14 -> 02141C18. The slim
+   839-body package omitted this eight-byte generated function. It exists
+   in the broader preserved sources and cached host guest-bank object.
+   Before timer fixes: 303,549,347 guest instructions, rejected entries=0,
+   one explicit unsupported fallthrough. No injected input was used.
+   With timers but before admitting this function: the same PC/target at
+   frame 280, 303,860,282 instructions. Timer0 overflows 36 times on each
+   CPU; ARM7 timer1 overflows 2,282 times. Do not claim timers alone unstick
+   the title sequence. Wall-clock measurements are not performance evidence:
+   this environment had pauses/clock skew and concurrent build work.
+
+Implemented changes
+- START in the PSP viewer now resumes preserved guest CPU/memory state.
+  Each frame has a renewed 4M-instruction guard and bounded scheduler slices.
+  SELECT pauses/toggles diagnostics; L switches screens; HOME exits.
+  No guest PC, ROM state, unknown call or IRQ is patched to fake progress.
+  Faults cannot be resumed. On a dependency stop, log CPU/PC/target/reason
+  and save psp-execution-stop.ppm. Initial startup capture remains unchanged.
+- Implement active-low KEYINPUT and ARM7 X/Y EXTKEYIN, per-CPU KEYCNT,
+  byte/halfword/word accesses and edge-triggered OR/AND keypad interrupts.
+  PSP D-pad/face/Start/R buttons feed the guest. L/SELECT remain reserved
+  viewer controls. No analog, touch coordinates or SPI device is faked.
+- Implement four timers per CPU: counter/reload, enable edge, four prescalers,
+  cascade carry/multiple overflows, IRQ bits and CPU-isolated timing. ARM9
+  timestamps convert to the system clock; reads/writes and scheduler/yield
+  boundaries advance the relevant bank. Timing remains approximate, not a
+  cycle-exact hardware oracle. Instruction budget storage is now 64-bit.
+- Host --frames 1..1800 selects an explicit bounded continuation. Invalid
+  arguments return 2. Any host fault saves boundary registers and RAM/TCM.
+- Extend the existing overlay generator with explicit M5_EXTRA_STARTS and
+  support for a prior M5_BANK selection as M5_EXECUTED_SOURCE. The first stage
+  retains all 839 old bodies and adds ONLY 02141C18..02141C20: 840 total,
+  23,760 packed guard bytes. The broader root selection is not overwritten.
+- Captured live RAM words are E3A0C001 EA000000: MOV r12,#1; B 02141C24.
+  The branch target was already admitted. check_m5_execution_frontier.py
+  verified the old/new selection and exact captured bytes. That intermediate
+  executable successfully entered 02141C18 (confirmed by its coverage dump)
+  and stopped next at 02140B7C -> 02140BC0, still frame 280. This was NOT a
+  new rendered-frame/gameplay milestone.
+- Root cause in the slimming generator: it collected branch dependencies,
+  then filtered them out with speculative calls. Add explicit control-flow
+  closure AFTER selection. Whole-selection closure would include 1,451
+  functions; that exploratory artifact was NOT built or shipped. The final
+  M5_CLOSE_CONTROL_FLOW=new starts only from the two observed frontier entries
+  and follows direct branches/fallthroughs/native dependencies, not ordinary
+  calls or arbitrary banks. Result: 874 functions, 24,624 packed guard bytes.
+  All old 839 functions remain. check_m5_execution_frontier.py verifies ALL
+  35 added functions' 872 bytes against captured live RAM and packed guards.
+
+Focused tests and initial capture
+Eleven focused GCC14 UBSan executables pass: math widths, geometry regression,
+texture, texture MMIO, graphics composition, execution control, timers,
+3D CPU, display, OBJ mapping and DMA. New execution control has 27 checks;
+timers have 26. The SAME timer test against preserved V30 (same ignored-timer
+fallback as V31) fails 18 checks. Six Python memory-budget unit tests pass.
+The full historical CPU suite was not rerun. Tests do not establish gameplay.
+The intermediate 840-body binary's default run exits 0 at frame 60, first visible
+frame 44, STOP=NONE, zero rejected entries/faults, settled=1. The Nintendo
+logo endpoint remains A=F4A6FB65/B=3910DDC5. Real timer overflow counts at
+this endpoint are ARM9=7,0,0,0 and ARM7=7,401,0,0.
+
+Build / reproduction
+Work root: /mnt/voxelrw/HUNTERS_EXECUTION_V32_BUILD
+stage: final PSP/current source snapshot (874 bodies)
+host-final: focused test logs; main.log is the final default startup
+host-fixed/main: intermediate 840-body host runtime
+host-closure/main: final 874-body host runtime
+run-fixed: isolated final runtime data/captures
+logs/boundary-before: frame-280 pre-admission RAM/register evidence
+Legacy PSP GCC4.3.5; rebuilt main and overlay; unchanged startup objects.
+Final EBOOT identity and memory fit are recorded in package.json and
+logs/psp-memory.json. Static fit is not hardware proof.
+Base git commit 2901a37418335f130ef6527527a9c2b013682411 plus dirty changes.
+Source hashes identify the actual stage, not an assumed clean git revision.
+Run from repo root (existing V31 stage/cache required):
+M5_EXECUTED_SOURCE=/mnt/voxelrw/HUNTERS_GRAPHICS_V31_BUILD/stage/overlay0_banks.inc \
+ M5_EXTRA_STARTS=02141C18,02140BC0 M5_CLOSE_CONTROL_FLOW=new \
+ M5_OUTPUT_DIR=/mnt/voxelrw/HUNTERS_EXECUTION_V32_BUILD/stage \
+ python3 tools/generate_m5_overlay.py --write
+M5_BUILD_ONLY=1 bash tools/test_m5_current.sh STAGE HOST_OUTPUT
+Run HOST_OUTPUT/main from a directory containing data/ and build/.
+Use --frames 600 for the bounded continuation; no arguments for the default.
+PATH=/home/pspdev/minpspw-sdk/bin:$PATH \
+ LD_LIBRARY_PATH=/home/pspdev/toolchains/legacy-psp-libs/root/usr/lib \
+ make -C STAGE -j1 -W main.c
+Regenerate PARAM.SFO with make -B PARAM.SFO after title changes.
+The Voxel share has no symlink support and clock skew: copied dependencies
+and explicit rebuilds are used; generated sources, ELF and SFO are checked.
+
+References / limits
+Register behavior checked against https://mgba-emu.github.io/gbatek/ and
+vendor/ndsrecomp/runner/src/io.cpp, ndsrecomp revision
+74efebb5a462e11f2e7eb42f54037d81fa056243 (GPL-3.0-or-later), and vendored
+melonDS NDS.cpp revision e3fa6f4224e0d706df3ee262ae41cfb0deadc593.
+Input/timer code and numeric fixtures were independently implemented; no
+reference implementation was copied. The newly selected guest function is
+verbatim existing generated code from pinned MetroidPrimeHuntersRecomp
+9c2d1e00d67968ccbd7eb9f9979d16589401f597, through the existing generator.
+The local package contains ROM data and must not be published.
+Remaining: unsupported execution paths, touchscreen/SPI and analog aiming,
+audio, persistent saves, exact timer/FIFO/IRQ timing, polygon sorting, exact
+graphics coverage/depth/color effects, windows and affine/bitmap sprites.
+Physical PSP V32 remains UNTESTED. No playable room/gameplay pass is claimed.

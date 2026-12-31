@@ -1,0 +1,47 @@
+MPH M5 V43 - SOUND TESTER - PSP-3000
+
+Copy this whole folder to ms0:/PSP/GAME/MPH_M5_V43_SOUND/.
+Keep data/ next to EBOOT.PBP. Keep V42 as a separate fallback.
+Local owner testing only: contains game data; do not distribute.
+
+START CHOICE
+  X         title screen ("TOUCH TO START")
+  CIRCLE    "SELECT A GAME MODE" main menu
+  TRIANGLE  full cold boot (slow)
+  SQUARE    sound on/off (shown on screen; default ON)
+Then press START to run. Controls are the same as V42 (analog = stylus
+cursor, L = tap, touch screen on the right).
+
+NEW: SOUND
+The DS sound hardware now exists in the runtime: 16 channels (8-bit,
+16-bit, ADPCM, square wave, noise), the busy bit the game's sound driver
+reads back, the two capture units, and the output selector. Hunters
+routes its whole output through capture (SOUNDCNT=B97F: the speakers
+play channels 1 and 3, which replay the captured mix), so capture had
+to be there for any sound to come out correctly.
+Check on the PC: the runtime's sound matches the melonDS emulator
+SAMPLE FOR SAMPLE over long stretches (3.3 s and 7.2 s exact runs in the
+intro; see evidence/sound-vs-melonDS.txt). The offsets between the two
+recordings only change at scene cuts, where the two runs' timing differs
+slightly. Listen on a PC:
+  evidence/intro-to-title-pc-runtime.wav       (this runtime)
+  evidence/intro-to-title-melonDS-reference.wav (melonDS, same buttons)
+  evidence/title-to-menu-pc-runtime.wav        (title -> main menu)
+
+WHAT TO EXPECT ON THE PSP
+The sound is played at the correct pitch. While the game runs slower
+than a real DS, the sound runs out between frames and you will hear it
+in bursts with silence between them. That is expected until the game
+reaches full speed. If it is annoying, turn it off with SQUARE on the
+start screen.
+
+Because the sound driver now sees real channel status, the resume points
+were regenerated (data/title.state, data/menu.state; V42's do not load in
+V43 and vice versa). On the PC: resume == continuous run (same RAM), and
+every code block used on the title, menu, Adventure and menu-option paths
+is in this build.
+
+PLEASE RETURN mph_m5.log, and say whether you heard sound. Useful lines:
+  SOUND_OUTPUT ON/OFF       audio started?
+  PERF ... fps_x100=        speed (100 = 1 DS frame/s)
+  SOUND_PERF mixed= blocks= silent=   silent/blocks = share of gaps

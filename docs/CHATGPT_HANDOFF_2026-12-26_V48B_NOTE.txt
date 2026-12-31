@@ -1,0 +1,37 @@
+V48B HARDWARE RUN (owner, 2026-12-26) - log build/owner-logs/V48B-hardware-mph_m5.log,
+owner notes build/owner-logs/HUNTERS_PSP_MORPH_BALL_START_CODEX_2026-12-26.txt
+- Loads on PSP-3000; level resume point -> first room, STOP=NONE, 15.5 min, 2358 DS frames.
+- Speed: avg 2.53 DS fps (fps_x100 avg 253; ~4x V42's 0.6). Slow windows ~1.1 fps when
+  new code is interpreted (scan visor etc.: interp up to 2.35M insns).
+- Time split (whole run): arm9 43%, other 27% (unattributed: check GE waits / pacing),
+  display 14%, compose 9%, arm7 5%, sound 3%. GE readback ~4.5 ms/frame.
+- Morph Ball at start is NOT a runtime bug: level.state was made with taps at T236/186
+  every 300 frames (6700..8500) to skip dialogs; that point is the Morph Ball button.
+  Host snapshots: 8000 normal first person, 8500 Morph Ball. Owner confirmed toggle works.
+- "Switching" on screen = our "Switching screen..." (R toggles DS screen), not game text.
+- Open: black/missing room geometry in places. Our GE and CPU rasterizer agree, so a
+  melonDS reference frame of the same state is needed before calling it a bug.
+- 423 distinct interpreted PCs in the log: m5x candidates (watch 1.7 MB load headroom).
+
+V49 ROOM DRAWING FIX (2026-12-27) - share MPH_M5_V49_ROOMFIX, build/v49/pkg
+- Owner: V48B graphics jagged/patchy, door appears/disappears, can't see Samus.
+- Root cause (dma_bus.h): immediate DMA ran alongside the CPU. Hunters sends
+  display lists to the GX FIFO in 118-word ch3 chunks and starts the next chunk
+  without polling (on hardware the CPU is stopped during DMA: melonDS
+  DMA::Start -> StopCPU). The start hit a busy channel and was ignored, a chunk
+  was lost, and the FIFO parser desynchronised (the "unknown" commands were
+  parameters read as commands). Fix: mode-0 DMA runs to completion at start.
+- Also: BOX_TEST/POS_TEST/VEC_TEST + GXSTAT bit1, POS/VEC/CLIPMTX/VECMTX result
+  registers (gx3d_cpu.h, melonDS semantics); triangle cap 512 -> 8192; GE
+  lists 2x1.5 MB from partition memory with a per-triangle room guard
+  (gx3d_ge.h; static 1 MB removed, load 35.7 MB).
+- Reference: melonDS (build/melon-room, tools/m5_oracle/image_capture.cpp now
+  takes M5_INPUT / M5_LOAD / M5_SAVE). melonDS savestates s2300..s8700 there.
+  melonDS timing differs from ours: routes need their own taps.
+- New level.state (build/v48/lvl2) without dialog taps after 7900: normal
+  first person. PPSSPP first room + title->menu STOP=NONE.
+- Exact-mode output now differs from earlier exact runs wherever immediate DMA
+  overlapped CPU work (intended: closer to hardware). Re-baseline verify.sh.
+- Open: HUD/arm-cannon colour orange (ours) vs blue (melonDS run); likely the
+  firmware profile favourite colour, unchecked. Host-only debug prints
+  (GX3D_UNKNOWN, GXDMA_*) left in under PROBE_HOST_TEST.

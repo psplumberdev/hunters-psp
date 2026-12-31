@@ -1,0 +1,123 @@
+M5 V30 TEXTURED GRAPHICS - 2026-12-13
+
+Owner clarification: "i.reset.codex" means Codex was reset, NOT the PSP.
+No new hardware-reset failure is established. Scope remains the existing
+Hunters recomp graphics work, with inexpensive targeted regression tests.
+Existing dirty changes and the V28/V29 stages/packages are preserved.
+
+Outcome
+The actual Hunters host capture now contains a recognizable Nintendo logo
+on the lower DS screen, with a white upper screen. It is ROM-authored output,
+not a synthetic logo/AI image. The previous uniform white/green failure is
+fixed for this startup path. This is NOT a playable-game, title/menu or
+complete DS graphics-correctness claim. The diagnostic still freezes a
+snapshot; physical V30 is untested.
+
+Causes and changes
+- The prior rasterizer ignored TEXCOORD/TEXIMAGE_PARAM/PLTT_BASE and normal/
+  material/light commands; every triangle used its first vertex's color.
+- Added geometry-engine VRAM reads, separate from the CPU address windows:
+  A-D texture slots and E/F/G palette slots, including overlapping mappings.
+- Added all seven texture encodings: 2/4/8-bit indexed, A3I5, A5I3, direct
+  color and 4x4 compressed blocks, with palette-base units, palette-zero
+  transparency, block interpolation, repeat/flip/clamp and signed coordinates.
+- Added TEXCOORD transforms and normal/vertex-generated texture coordinates.
+  Interpolate clipped vertex attributes and perspective-correct color/UVs.
+- Added material colors, normal/light commands, shininess and separate
+  directional matrix/stack state. Mode-2 SCALE leaves direction unchanged.
+- Transparent texels do not write color or depth. Preserve displayed alpha;
+  implement basic translucent color blending without accidentally writing
+  depth when the destination raises the result's alpha to opaque.
+- NOP no longer counts as an unknown command. Log actual texture sampling,
+  lighting and explicitly unverified rendering modes.
+- Found a second stop at the inner scheduler's !rom_image_ready condition:
+  despite the V29 outer-loop change it still froze at the first visible
+  pixel. Replaced with !rom_capture_done. The default 272-window/68M ARM9
+  instruction bound allows the intended 16 additional display frames.
+  This is a bounded diagnostic, not a frame-rate or gameplay benchmark.
+
+Regression evidence
+Eight focused UBSan executables PASS:
+  test_math_widths, test_gx3d_regression, test_gx3d_texture,
+  test_gx3d_texture_mmio, test_gx3d, test_display, test_obj_mapping, test_dma.
+The new implementation-independent MMIO checkerboard test uses only bus
+writes and existing compositor interfaces. The SAME source, compiled against
+the preserved V29 runtime, FAILS with actual=7FFF,7FFF instead of 001F,03E0.
+Against V30 it PASSES with actual=001F,03E0. No sampler internals are used
+for this old/new comparison. The larger texture test additionally covers
+all formats, compressed palette modes, VRAM slot routing/overlap, transforms,
+lighting, perspective colors, alpha-zero depth and translucent depth rules.
+The full historical CPU suite was NOT rerun. Six Python memory unit tests
+and the PSP embedded-ELF/static memory checks pass.
+
+Final real startup (not the intermediate first-fade capture)
+STOP=NONE; REJECTED_ENTRY=0; STARTUP_FAULTS=0.
+72,183,678 total guest instructions (ARM9 and ARM7 combined).
+First nonuniform frame=44; final frame=60; settled=1.
+7,280 vertices; 6,360 triangle attempts; 4,016 triangles; 24 swaps/published
+frames; 0 raster budget hits; 0 unknown commands in this observed stream.
+382,842 A3I5 and 150,336 4-bit indexed samples; 168,576 transparent samples;
+138 normal/lighting commands; DISP3DCNT=0019; modes_unverified=2.
+Other texture formats are fixture-tested, not observed in this capture.
+Scanout hashes A=F4A6FB65/B=3910DDC5; NONUNIFORM_A=3327/B=0.
+Host wall time reported 15,360,146 microseconds; not PSP performance.
+BOOT_RESULT=INCOMPLETE and GRAPHICS_CORRECTNESS=UNVERIFIED remain explicit.
+
+Images inspected
+hunters-host.png: final red/coral Nintendo logo on lower white DS screen;
+upper screen white. The first intermediate capture had a very pale logo
+because the startup fade had just begun; it is not the delivered image.
+texture-fixture.png: actual MMIO-generated red/green checkerboard on black.
+triangle-fixture.png and geometry-regressions.png: existing renderer fixtures.
+All PNGs are lossless PPM conversions, not physical PSP screenshots.
+
+Build identity and package
+Base commit 2901a37418335f130ef6527527a9c2b013682411 plus dirty changes.
+Stage m5-v30-stage has the current renderer/runtime and unchanged 839-body
+PSP overlay selection. No new guest banks were admitted. Current main and
+headers are rebuilt; unchanged startup and overlay objects reused.
+PSP compiler: legacy minpspw psp-gcc 4.3.5; host GCC 14 with UBSan.
+EBOOT bytes: 32,492,475
+EBOOT SHA256:
+fca80fd3b0ef60caeaf8fe1acb07305a69bce188949026e3b7cffe29d9a905ed
+ELF load bytes=38,888,132; MEMSIZE=1; expanded RAM above ELF=14,589,220 bytes.
+Static fit is not proof of stable hardware execution.
+Voxel delivery: /mnt/voxelrw/MPH_M5_TEXTURED_GRAPHICS_V30/ and matching ZIP.
+Validator compares current staged sources, embedded ELF segments and loader
+sections, requires all eight test logs plus a settled nonuniform capture,
+and verifies folder/ZIP checksums. Source hashes are included in the package.
+The owner-local ROM-containing bundle must not be published.
+
+Reproduction (existing stage/cache required; from repository root)
+bash tools/test_m5_current.sh /home/pspdev/hunters-psp/m5-v30-stage \
+ /mnt/voxelrw/HUNTERS_GRAPHICS_V30_BUILD/host
+PATH=/home/pspdev/minpspw-sdk/bin:$PATH \
+ LD_LIBRARY_PATH=/home/pspdev/toolchains/legacy-psp-libs/root/usr/lib \
+ make -C m5-v30-stage -j1 -W main.c
+python3 -m unittest discover -s tools -p test_m5_memory.py
+python3 tools/check_m5_memory.py m5-v30-stage/mph_m5.elf \
+ --sfo m5-v30-stage/PARAM.SFO
+python3 tools/package_m5_current.py /home/pspdev/hunters-psp/m5-v30-stage \
+ /mnt/voxelrw/HUNTERS_GRAPHICS_V30_BUILD \
+ /mnt/voxelrw/MPH_M5_TEXTURED_GRAPHICS_V30
+Packaging refuses an existing destination. PARAM.SFO was regenerated with
+make -B PARAM.SFO after changing the title to MPH M5 Textured Graphics v30.
+
+References / limits
+Behavior checked against https://mgba-emu.github.io/gbatek/ (texture formats,
+coordinates, texture VRAM mappings, material/lighting and blending sections)
+and local ndsrecomp's GPL-3.0-or-later vendored melonDS GPU3D.cpp at parent
+revision 74efebb5a462e11f2e7eb42f54037d81fa056243. No reference implementation
+was copied; sampler, lighting and fixtures are independently implemented.
+Inverse-W interpolation uses bounded Q20 reciprocals. Exact raster edges,
+rounding, DS lighting overflow quirks, translucent sorting/polygon IDs,
+wireframe coverage, toon/shadow/fog effects, complete multi-layer 2D blending,
+and cycle-accurate FIFO timing remain incomplete or unverified. A zero
+unknown-command count does NOT establish full support for all command modes.
+PSP GU acceleration is deferred until this CPU reference path is validated.
+
+Next physical test: launch this separate V30 folder on PSP-3000, compare
+the Nintendo-logo snapshot, and return its mph_m5.log, psp-rom-screens.ppm
+and photo. L switches screens, SELECT toggles diagnostics, HOME exits.
+Further code work should target the reported translucency/ordering boundary
+and compare a later title/menu frame against a matching reference capture.

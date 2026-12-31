@@ -1,0 +1,18 @@
+M5 v22 melonDS image evidence — 2026-12-11
+
+Independent executable: build/m5-oracle/m5_image_capture
+Mode: pinned melonDS interpreter, direct boot, local USA rev-0 Hunters ROM.
+ROM SHA-256: 7d0a98ff98e1b7c985d1f3d89b01730af1b2115061a4dfea847612d217a8b855
+
+Captured reference frames (256x192, top and bottom LCD):
+- frame 120: Nintendo boot logo on the top LCD;
+- frame 600: Nintendo logo with the following dark/loading state;
+- frame 900: dark Nintendo-logo state;
+- frame 1800: dark state after the boot/logo sequence.
+
+These are genuine independent-emulator framebuffer captures, not PSP output
+and not a claim that Hunters has reached its title screen. The current
+direct-boot/free-BIOS path is therefore a useful image baseline but remains
+blocked before the game title. The original PPM and PNG captures are retained
+under the ignored local build/melon-images directory and the PNG copies are
+installed with the v22 bundle on the shared Voxel drive.

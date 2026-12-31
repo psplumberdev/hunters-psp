@@ -1,0 +1,47 @@
+MPH M5 GRAPHICS REPAIR V29 - EXPERIMENTAL PSP-3000 DIAGNOSTIC
+
+This is a new executable. Keep your previous V28 folder and logs unchanged.
+The owner's latest report says "it.reset"; the affected device and action
+are not yet known. Voxel still contains the same V28 log. V29 has not been
+tested on hardware and is NOT a confirmed fix for that reset.
+
+FIXES IN THIS TEST
+Full-width 32/64-bit SQRT; DIV divide-by-zero status; front/back culling;
+near/eye/far clipping; polygon-attribute latching; viewport wrapping;
+separate construction/completed/displayed frames; per-frame depth/budgets;
+sprite 1D/2D tile addressing, priority and brightness; diagnostic logging.
+The capture no longer stops immediately at the first startup bar. It runs
+16 additional display frames after the first nonuniform capture, or stops
+at the 256-window diagnostic budget. This is a snapshot, not gameplay.
+
+KNOWN LIMITATION
+Textures, lighting, complete blending, and cycle-accurate FIFO stall timing
+are not implemented. A flat-color/blank Hunters capture is NOT a passing
+game-rendering result. Geometry fixtures pass; game graphics are unfinished.
+IMAGE_RESULT describes pixel uniformity only, not recognizable content.
+
+INSTALL AND TEST
+Copy the entire MPH_M5_GRAPHICS_REPAIR_V29 folder to PSP/GAME on the memory
+stick of a PSP-3000 running expanded-memory custom firmware. Keep all four
+data files. Launch MPH M5 Graphics Repair v29. Allow several minutes for
+cartridge verification and the bounded runtime; timing on hardware is not
+yet measured for V29. Do not expect an interactive game.
+L switches DS screens; SELECT toggles diagnostics; HOME exits.
+Return mph_m5.log and psp-rom-screens.ppm from this folder, plus a photo.
+The screenshot is written in rows to reduce file-write overhead.
+On a computer with Python: python ppm_to_png.py psp-rom-screens.ppm psp.png
+
+IMAGES
+images/hunters-host.png: fresh Hunters capture from the exact staged host
+runtime; two DS screens stacked vertically. Not a PSP screenshot.
+images/triangle-fixture.png: controlled geometry/MMIO/compositor triangle.
+images/geometry-regressions.png: four renderer-generated tests, clockwise
+from top left: front face (red), near clipping (green), new-frame depth
+(green), smaller viewport (blue). No AI-generated images are included.
+
+Six focused UBSan executables pass: math widths, geometry regression,
+graphics/MMIO/compositor, display, sprite mapping, and DMA. Six memory-budget
+unit tests also pass. The full historical CPU regression suite was not rerun.
+Source hashes, package memory figures, logs and SHA256SUMS are included.
+Hardware remains pending for this new binary. ROM data is owner-local:
+do not publish this bundle.

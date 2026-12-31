@@ -3,7 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 hunters_sdk=/home/pspdev/minpspw-sdk
-hunters_libs=/home/pspdev/oot-build-tools/root/usr/lib
+hunters_libs=/home/pspdev/toolchains/legacy-psp-libs/root/usr/lib
 export PATH="$hunters_sdk/bin:$PATH"
 export LD_LIBRARY_PATH="$hunters_libs:$hunters_libs/i386-linux-gnu${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 python3 tools/generate_m5_banks.py --check

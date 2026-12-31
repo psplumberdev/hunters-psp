@@ -80,6 +80,22 @@ int main(void) {
     render_snapshot();
     assert(rendered_screen[1][0]==0x03E0u && rendered_screen[1][1]==0x001Fu);
     reset_test();
+    bus_write_u8_slow(0x04000243u,0x84u); /* bank D, sub OBJ */
+    bus_write_u32_slow(0x04001000u,0x00011000u); /* display on, OBJ-only sub */
+    bus_write_u16_slow(0x05000602u,0x001Fu); /* sub OBJ palette index 1 */
+    bus_write_u16_slow(0x06600000u,0x0001u); /* tile zero, no invented base offset */
+    bus_write_u16_slow(0x07000400u,0x0000u); /* y/normal/shape */
+    bus_write_u16_slow(0x07000402u,0x0000u); /* x/no flip/size */
+    bus_write_u16_slow(0x07000404u,0x0000u); /* tile/priority/palette bank */
+    render_snapshot();
+    assert(rendered_screen[1][0]==0x001Fu && render_nonuniform[1]);
+    assert(!render_unsupported[1] && render_obj_pixels[1]);
+    bus_write_u16_slow(0x0400106Cu,0x8010u);
+    render_snapshot(); assert(rendered_screen[1][0]==0); /* OBJ also dims */
+    bus_write_u16_slow(0x0400106Cu,0);
+    bus_write_u32_slow(0x04001000u,0x00001000u);
+    render_snapshot(); assert(rendered_screen[1][0]==0x7fffu); /* display off */
+    reset_test();
     bus_write_u8_slow(0x04000240u,0x80u);
     bus_write_u16_slow(0x06800000u,0x801Fu);
     bus_write_u32_slow(0x04000000u,0x00020000u);
@@ -93,7 +109,12 @@ int main(void) {
     assert(rom_image_ready && rom_image_engine==0);
     bus_write_u16_slow(0x06800000u,0x83E0u);
     display_tick((526u+192u)*2130u);
-    assert(rendered_screen[0][0]==31u); /* Preserve the first complete capture. */
+    assert(rendered_screen[0][0]==0x03e0u && !rom_capture_done); /* let startup develop */
+    display_tick((263u*17u+192u)*2130u);
+    assert(rom_capture_done);
+    bus_write_u16_slow(0x06800000u,0xFC00u);
+    display_tick((263u*18u+192u)*2130u);
+    assert(rendered_screen[0][0]==0x03e0u); /* freeze only after the bounded continuation */
     assert(!faults);
     puts("ROM_SCANOUT_TEST PASS: tiled palette/transparency/flip, sub-engine affine direct bitmap, signed reference, LCDC and master brightness");
     return 0;

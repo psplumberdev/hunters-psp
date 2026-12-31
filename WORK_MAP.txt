@@ -1,3 +1,133 @@
+M5 V31 COMPOSITION PATH FIXED — 2026-12-13
+Polygon-ID suppression, alpha testing, immediate-layer color effects,
+semi-transparent OBJ and 3D BG0 scroll now have executable-integrated tests.
+All 20 new assertions pass; preserved V30 fails 13. Nine focused tests pass.
+Default frame 60 and later host frame 180 have zero faults and show the
+Nintendo logo; later output is not a title/menu or gameplay success.
+Delivery in Voxel: MPH_M5_GRAPHICS_COMPOSITION_V31, plus ZIP and PNGs.
+Next: compare the physical PSP snapshot/log/PPM; then capture a matching
+reference FIFO scene for full polygon sorting and exact coverage/depth.
+Do not widen guest banks to address these renderer boundaries. Keep
+unverified effects/precision/FIFO timing explicit; physical V31 untested.
+Evidence: docs/evidence/m5-v31-graphics-composition.txt.
+
+M5 V30 TEXTURE/COLOR PATH FIXED — 2026-12-13 (historical handoff)
+Actual host output now shows the Nintendo startup logo, not uniform color.
+Separate delivery in Voxel: MPH_M5_TEXTURED_GRAPHICS_V30, with PSP executable,
+actual PNGs, eight passing targeted tests and a V29-fail/V30-pass MMIO case.
+Capture now advances from first visible frame 44 to settled frame 60.
+Owner clarified Codex was reset; there is no new PSP-reset failure to chase.
+Next: physical V30 snapshot comparison (log/PPM/photo), then independent
+reference comparison for translucency/ordering and a later title/menu frame.
+Keep unverified rounding, blending/effects and FIFO timing explicit. No
+playability claim, no bank expansion, and no unvalidated PSP GU substitution.
+Evidence: docs/evidence/m5-v30-textured-graphics.txt.
+
+M5 V29 GRAPHICS REPAIR / RESET CLARIFICATION — 2026-12-13 (historical)
+Separate Voxel delivery: MPH_M5_GRAPHICS_REPAIR_V29, with PSP executable,
+actual host/fixture PNGs, regression logs, memory report and source hashes.
+Math widths, geometry/clipping/culling, frame publication and OBJ mapping
+fixes pass six focused executables; six memory unit tests also pass.
+Hunters image remains flat white/green: NOT a game-rendering pass.
+Next owner clarification: did the PSP reset, or Codex/the computer, and when?
+No new device evidence is present; V29 is untested and not a reset fix.
+Preserve V28 and its log. After clarification, collect a version-identified
+hardware log/PPM/photo. Next code work: independently checked texture and
+lighting fixture/reference comparison; no bank widening needed for this path.
+Evidence: docs/evidence/m5-v29-graphics-repair.txt.
+
+M5 V28 CURRENT HARDWARE HANDOFF — 2026-12-13 (historical handoff)
+Fresh V28 plus real PNGs is in Voxel: MPH_M5_CURRENT_GRAPHICS_V28.
+Owner test: copy whole folder to PSP/GAME; return mph_m5.log and
+psp-rom-screens.ppm. Host startup has no faults, but game capture remains
+mostly blank and wider SQRT operands fail. Next correctness work is the
+documented SQRT-width regression, then independently checked geometry.
+Do not treat FIRST_ROM_SCREEN as visual acceptance. Hardware is pending.
+Evidence: docs/evidence/m5-v28-current-hardware-handoff.txt.
+
+M5 v28 CPU 3D RETRY — 2026-12-13
+The host CPU-side DS geometry path is wired to ARM9 3D registers and packed
+GXFIFO, with bounded fixed-point matrices, depth, and BG0 compositor coverage.
+The full startup gate and GX3D_CPU unit pass: STOP=NONE, zero rejected entries,
+zero startup faults, 68,707 submitted vertices, and 53,288 attempted triangles.
+The remaining blocker is matrix parity: all attempted triangles currently
+project to zero area, so the result is still NO_ROM_SCREEN with
+UNSUPPORTED_A=8/UNSUPPORTED_B=0. Cheapest next action: freeze and compare the
+first matrix-load/multiply FIFO words against melonDS. Do not broaden banks or
+build a PSP rendering artifact until triangles and a nonuniform BG0 frame are
+observed. Evidence: docs/evidence/m5-v28-cpu-graphics-roadmap.txt.
+
+MISSING BANK CODE RECOVERY — 2026-12-13
+All 248 missing bank identities now have separate recovered code sources:
+132 ARM7 / 116 ARM9, extracted from verified v0.7.6 release validation data.
+The full historical RAM captures remain missing; strict upstream inventory
+still reads 18/266. Recovery preserves 202,975 release dispatch rows and
+19,667 exact validation ranges. M5 linkage and hardware artifacts unchanged.
+Next bank step: CPU-specific guarded integration and PSP memory-fit design.
+Bundle: build/MPH_RECOVERED_248_BANKS_V076.tar.gz.
+Evidence: docs/evidence/missing-banks-recovery-2026-12-13.txt.
+
+M5 v27 CPU-FRONTIER / GRAPHICS BOTTLENECK — 2026-12-13
+Hardware diagnostic continuation after V26: admit 0212401C-02124024,
+02124024-02124030, and 02124030-0212403C. The 1,024-window run reaches
+STOP=NONE at 261,464,189 guest instructions with no rejected entry or startup
+fault, so the current reachable CPU frontier is no longer a missing-body stop.
+The bounded candidate contains 2,310 selected bodies; 17,415 admissible ARM9
+bodies remain outside the selection, without evidence that they are all on the
+current path.
+
+The graphics bottleneck is now the main engine's 3D BG0 plus blending
+(DISPCNT_A=00110118, UNSUPPORTED_A=72). The sub engine has no enabled BG layer,
+and OBJ scanout produces zero pixels. Both screens remain uniform; no ROM image
+or playable game is claimed. The full-size PSP image black-screened and powered
+off in the first owner retest; the slim 839-body replacement then booted and
+completed with 239 emulated frames and 3,364 DMA transfers. It still produces
+no ROM image. See docs/evidence/m5-v27-cpu-graphics-internal.txt.
+
+M5 v25 WIDE INTERNAL — 2026-12-12
+Owner confirms V23 passed exactly as predicted on PSP after verified Voxel
+installation. Preserved baseline: checkpoints/m5-v23-hardware-confirmed/.
+V24 adds 29 verified generated bodies, was copied to Voxel, and passed on PSP
+as planned at 02140814 -> 02140840. Its EBOOT SHA256 is
+81d877c67b2beace707b5324353473ad1055626051a3243e75cfb9680db335cd.
+The host-only V25 wide candidate adds 1,024 more verified bodies, reaches
+0212527C -> 02125288, and passes the full internal regression suite. No V25
+PSP package has been built or deployed; no ROM screen is established.
+
+M5 v26 GRAPHICS-CONDITIONED WIDE INTERNAL — 2026-12-12
+The renderer now supports bounded normal OBJ scanout and the engine-B fixture
+passes. The exact 02125288 fall-through and 74 total admissible ROM-derived
+bodies advance the host to 02124018 -> 0212401C. The candidate has 2,307 bodies,
+56,204 guard bytes, zero rejected entries, and full internal checks passing.
+Both display engines now report UNSUPPORTED=0; no ROM screen is established.
+No V26 PSP package has been built or deployed.
+
+M5 v23 CONTINUATION — 2026-12-12 (historical build record)
+Current host boundary: ARM9 021272EC -> 0212731C (UNSUPPORTED_BRANCH), after
+1,180 verified overlay/dependency bodies. Full internal checks and PSP build,
+memory, and package gates pass. The v23 package is
+build/MPH_M5_CONTINUATION_V23.zip with EBOOT SHA256
+55826adf8fefe0df05a5a61774d2b2b52eb15f2b93d246a846c2b1ba9cda8d68.
+No new hardware run is required for this internal continuation; the owner
+reported that the existing writes and banks passed. No game image or playable
+game result has been established.
+
+M5 v22 CONTINUATION — 2026-12-11
+Owner confirms v21 reached its target stop on PSP and requests continuation.
+Preserve checkpoints/m5-v21-hardware-confirmed/ and the complete v21 bundle.
+Pinned melonDS interpreter replay verified 02126F14-02126F24 at five frozen
+instruction boundaries; only that guarded generated body was admitted.
+Current host boundary: ARM9 02084704 -> 02127150 (UNSUPPORTED_RESUME).
+Retain ROM-byte guards, explicit unsupported stops and the 32 MiB PBP gate.
+No game image or playable-game result has been established. v22 package is
+installed and checksum-verified in Voxel; hardware retest remains pending.
+
+M5 LAUNCH RETEST v21 CONTINUATION — 2026-12-11 (historical)
+Admitted verified ARM9 continuation bodies through 02140D34.
+Fresh host trace reaches 02140D58 and stops at 02140D54 -> 02140D58;
+regressions and PSP package gates pass. No ROM screen; hardware PENDING.
+Updated bundle: build/MPH_M5_LAUNCH_V21.zip.
+
 M5 LAUNCH RETEST v21 — 2026-10-27
 Current task: recover launch after latest black-screen/shutdown report.
 v17 stays the hardware-confirmed baseline. v20 is preserved in

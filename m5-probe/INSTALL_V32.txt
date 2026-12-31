@@ -1,0 +1,40 @@
+MPH M5 EXECUTION CONTINUATION V32 - GUARDED PSP-3000 TEST
+
+This is not a playable-game release. V31 was a stopped snapshot: its viewer
+never resumed the CPUs and button reads always reported released. V32 adds
+guarded continuation, button registers/IRQs and guest-clock timers. It also
+restores the missing ARM9 entries at 02141C18 and 02140BC0 plus their direct
+branch/fallthrough dependencies: 35 added functions, 872 live-verified guest
+bytes. Unknown calls still stop explicitly; live-byte guards stay enabled.
+
+INSTALL / TEST
+Copy this entire MPH_M5_EXECUTION_V32 folder to PSP/GAME on a PSP-3000 with
+expanded-memory custom firmware. Keep all four files in data. Launch
+MPH M5 Execution Continuation v32. Initial cartridge/startup checking may
+take several minutes. The first display is still a bounded startup capture.
+
+START resumes guest execution. While running, it also sends DS Start.
+SELECT pauses execution and toggles diagnostics. START resumes again.
+L switches the displayed DS engine. HOME exits.
+D-pad maps to DS D-pad; Cross=A, Circle=B, Triangle=X, Square=Y, R=DS R.
+L and SELECT remain viewer controls, not DS buttons. Touch/analog aiming,
+audio and persistent saves are not implemented by these changes.
+Execution and rendering are still approximate and may be very slow on PSP.
+
+On an unsupported dependency, execution stops and the diagnostic shows the
+PC/target/reason. The log appends EXECUTION BLOCKED and saves
+psp-execution-stop.ppm. Do not treat a dependency stop as a game success.
+Return mph_m5.log, psp-rom-screens.ppm, psp-execution-stop.ppm if present,
+and a photo. Convert captures with: python ppm_to_png.py INPUT.ppm OUTPUT.png
+
+EVIDENCE
+Eleven focused UBSan executables pass, including 27 input/resume checks and
+26 timer checks. The old timer runtime fails 18 of the same checks. Six
+memory-budget unit tests pass. See evidence/session-report.txt and the
+continuation logs for the exact current stopping point and remaining work.
+images/hunters-host.png is the default HOST capture.
+images/hunters-execution-stop.png is the longer HOST continuation capture,
+not a promised correct menu/gameplay frame or a physical PSP screenshot.
+Physical V32 execution remains UNTESTED. Full gameplay is NOT established.
+Prior packages remain unchanged. This bundle contains owner-local ROM data;
+do not publish it.

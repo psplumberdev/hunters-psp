@@ -1,0 +1,53 @@
+M5 V33 HOST TITLE SCREEN - 2026-12-14
+
+Result (host only)
+Bounded host run, --frames 1200, scripted START at frames 400/600/800/1000
+(M5_HOST_INPUT=400-405:8,600-605:8,800-805:8,1000-1005:8): STOP=NONE,
+REJECTED_ENTRY=0, STARTUP_FAULTS=0. Final capture shows the game's title
+screen with the "TOUCH TO START" prompt on the top screen. Bottom screen is
+black (sub engine reports UNSUPPORTED_B=1). Touch input is unimplemented, so
+the title cannot be passed yet. Physical PSP V33 is NOT built or tested.
+Sequence observed: Nintendo logo (frames 44-280), online-play notice (473),
+intro logo animation (588), START skips it, intro movie on both screens
+(805), START, overlay 0 scene returns (836), title screen (1200).
+Capture SHA256 796c06d51585ddfcec9b6c45dbb4a9e7d28240036f9fd361f333f0258f987fd7
+(build/v33/evidence/title-1200.ppm; contains game imagery: do not publish).
+
+Starting point
+Codex V32 stopped at frame 280 on missing generated bodies (slim selection).
+
+Changes
+- tools/frontier_loop.py (new): run host, read STOP, admit the containing
+  verbatim body plus a bounded static neighbourhood, compile only new bodies,
+  relink, rerun. Missing upstream entry points (indirect targets) are added
+  to a local config copy and the bank regenerated with the pinned recompiler,
+  built with plain g++; unchanged config reproduces vendored output
+  byte-for-byte. No guest PC is patched; unknown code still stops explicitly.
+- Overlay 1 (movie scene) loads over the start of overlay 0. Generator admits
+  it only via M5_OVERLAY1_STARTS with guard bytes from its own image; runtime
+  dispatch considers every body covering pc and runs only the one whose full
+  guard matches RAM (bodies <= 4096 bytes, measured).
+- ITCM video-player code: recovered mph_arm9_fmv_runtime bank (2026-12-13
+  recovery), admitted via M5_ITCM_STARTS. All 24,664 recovered known ITCM
+  bytes equal arm9.bin offset D4BC0h; bodies run only while live ITCM matches.
+- Gamecard DMA (ARM9 start mode 5 / ARM7 mode 2): one unit per ready word.
+- ARM7 SWI 1A/1B/1C sound tables computed from definitions: sine and pitch
+  match references exactly; volume matches 723/724 (index 482: 126 vs 127).
+  test_sound_tables + tools/check_sound_tables.py (references read at check
+  time, not embedded).
+- Host-only scripted buttons (M5_HOST_INPUT); executed bodies by name in
+  build/m5-executed-named.txt (overlays share start addresses).
+- Generator selection cap is M5_SELECTION_CEILING (default 2600 for PSP).
+Focused tests pass: execution control, timers, DMA, card, sound tables, display.
+
+Executed at title (for PSP slimming): 2,371 bodies incl. 409 overlay 1 and
+894 ITCM (build/v33/evidence/m5-executed-named.txt).
+Remaining: touchscreen/SPI touch, sub-screen unsupported mode, audio, PSP
+slim build and memory fit (an earlier 2,310-body PSP image black-screened).
+
+PSP tester package (built 2026-12-14, hardware UNTESTED)
+Folder: /mnt/voxelrw/MPH_M5_TITLE_SCREEN_V33 (SHA256SUMS verified after copy).
+EBOOT.PBP 35,458,523 bytes, SHA256 209284d301d1c43993ac3ea61b3ee5208f9e3356cff931ae9151d249b0364c0a.
+Legacy PSP GCC (minpspw); V32 startup objects reused; stage build/v33/psp-stage.
+check_m5_memory.py with MEMSIZE=1: ELF load 41,905,972 bytes, end 0x0B0F6F4C,
+11,571,380 bytes free above it. Static fit is not hardware proof.

@@ -1,0 +1,47 @@
+MPH M5 V41 - PERFORMANCE TESTER - PSP-3000
+
+Copy this whole folder to ms0:/PSP/GAME/MPH_M5_V41_PERFORMANCE/.
+Keep data/ next to EBOOT.PBP. Keep V40 as a separate fallback.
+Local owner testing only: contains game data; do not distribute.
+
+START CHOICE (same as V40)
+  X         title screen ("TOUCH TO START")
+  CIRCLE    "SELECT A GAME MODE" main menu
+  TRIANGLE  full cold boot (slow)
+Then press START to run.
+
+CONTROLS (same as V40)
+  Analog stick   move the stylus cursor (crosshair on the touch screen)
+  L              tap / hold the stylus at the cursor
+  X O TRI SQ     DS A B X Y        D-pad = DS D-pad     R = DS R
+  START          DS Start (also resumes when paused)
+  SELECT         pause / diagnostics          HOME = exit
+Screen: top DS screen on the LEFT, touch screen on the RIGHT.
+
+WHAT CHANGED FROM V40 (both from your V40 log/report)
+- "Both screens showed the same thing": fixed. The game draws 3D on both
+  screens by alternating every frame; the runtime composed each frame
+  after already swapping in the next frame's 3D, so both screens got the
+  same scene (and the menu icons landed on the top screen). Now the frame
+  is composed before the swap, and the screen order is read with it.
+  On the PC the menu now shows the Metroid Prime Hunters logo + mission
+  text on top and the Adventure / Multiplayer / Options icons on the
+  touch screen, steady every frame. Game state is unchanged (same RAM
+  and CPU state as V40 on the PC).
+- "EXECUTION BLOCKED ... PC=0210264C OVERLAY_CODE_MISMATCH" at frame
+  1605: the PSP code set left out a block of overlay 0 because the
+  trimming tool confused it with overlay 1's block at the same address.
+  The tool is fixed (105 overlay-0 blocks restored). The start-up code
+  set adds every block the PC used on the new menu traces.
+  The PC traced Adventure, Multiplayer, Options, back and button presses
+  from the menu: every block they used is in this build.
+
+NOT CLAIMED
+Smooth speed, or anything past the menus on the PSP. NEW GAME! still does
+not enter level 1 (unchanged). PSP hardware result unknown until you send
+the log.
+
+PLEASE RETURN mph_m5.log, and if possible:
+  - which start you chose, what you tapped, what each screen showed
+  - the PERF lines (fps_x100=100 means 1 DS frame/s)
+  - any EXECUTION BLOCKED / STOP= line

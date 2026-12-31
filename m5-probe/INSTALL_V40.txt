@@ -1,0 +1,51 @@
+MPH M5 V40 - PERFORMANCE TESTER - PSP-3000
+
+Copy this whole folder to ms0:/PSP/GAME/MPH_M5_V40_PERFORMANCE/.
+Keep data/ next to EBOOT.PBP. Keep V39 as a separate fallback.
+Local owner testing only: contains game data; do not distribute.
+
+START CHOICE (new)
+  X         title screen ("TOUCH TO START"), loads in seconds
+  CIRCLE    "SELECT A GAME MODE" main menu, loads in seconds
+  TRIANGLE  full cold boot (slow: well over half an hour to the title)
+The two resume points were made on the PC by running this same runtime
+through the known start-up (data/title.state = DS frame 1250,
+data/menu.state = DS frame 1600 after one tap). The PSP loads the saved
+machine instead of re-executing that hour. On the PC, a resumed run
+matches an uninterrupted run bit for bit (RAM, VRAM, screens).
+
+CONTROLS
+  Analog stick   move the stylus cursor (crosshair on the touch screen)
+  L              tap / hold the stylus at the cursor
+  X O TRI SQ     DS A B X Y        D-pad = DS D-pad     R = DS R
+  START          DS Start (also resumes when paused)
+  SELECT         pause / diagnostics          HOME = exit
+Every press is held for at least 8 DS frames, so a quick tap is not lost
+while the game runs slower than a real DS.
+Screen: both DS screens side by side; touch screen on the right.
+
+WHAT CHANGED FROM V39
+- Real CPU halt: the ARM9 wait-for-interrupt (CP15 c7,c0,4) and the ARM7
+  SWI 06 Halt now stop the CPU until an interrupt, as on a DS. Before,
+  both CPUs spun in the game's idle loop. Title screen: ~970k -> ~109k
+  guest instructions per DS frame, with identical screens on the PC.
+  (SWI 06 was previously run as a GBA-style divide; DS Div is SWI 09.)
+- Faster drawing, same pixels: cached VRAM bank lookups, per-line sprite
+  lists, incremental 3D edge stepping, no 64-bit divides for vertex color.
+- Screen updates adapt to speed (every DS frame when slow, up to every 3rd).
+- PSP kept awake (no backlight-off/auto-sleep during long runs).
+- Log is closed and reopened every 60 DS frames and every 20 s, so it
+  survives a crash or power-off. V39's log could be lost that way.
+- Quick cartridge check on resume (size + first 64 KiB) instead of
+  reading all 64 MiB; SHA256SUMS below covers the full file.
+
+NOT CLAIMED
+Full DS speed, smooth gameplay, or anything past the menus. The PC run
+from the title through Adventure -> File A -> NEW GAME! works, but NEW
+GAME! still does not enter level 1 (unchanged from V39). PSP hardware
+speed is unknown until you send the log.
+
+PLEASE RETURN mph_m5.log, and if possible:
+  - which start you chose, what you tapped, what the screen showed
+  - the PERF lines (fps_x100=100 means 1 DS frame/s; a DS does 6000)
+  - any EXECUTION BLOCKED / STOP= / STATE_LOAD REJECTED line

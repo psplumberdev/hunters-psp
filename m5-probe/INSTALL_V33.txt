@@ -1,0 +1,38 @@
+MPH M5 TITLE SCREEN TEST V33 - PSP-3000 TESTER
+
+Not a playable-game release. On the PC host test, V33 boots through the
+Nintendo logo, online-play notice, intro, intro movie and reaches the title
+screen ("TOUCH TO START"). This PSP build has NOT been tested on hardware yet.
+
+INSTALL
+Copy this entire MPH_M5_TITLE_SCREEN_V33 folder to PSP/GAME on a PSP-3000
+with expanded-memory custom firmware. Keep all four files in data.
+Launch "MPH M5 Title Screen Test v33". Startup checks may take minutes.
+
+HOW TO REACH THE TITLE SCREEN
+1. The first display is the startup capture (Nintendo logo). Press START to
+   resume the game. START is also sent to the game as DS Start.
+2. Press START again during the intro / intro movie to skip ahead (the host
+   test pressed START at roughly frames 400, 600, 800 and 1000).
+3. Expected end point: title screen with "TOUCH TO START" on the top screen.
+   The bottom screen is expected to be black. Touch is not implemented, so
+   the title screen cannot be passed yet.
+Execution is approximate and may be very slow on PSP; be patient.
+
+CONTROLS
+START resume / DS Start. SELECT pause + diagnostics. L switch displayed
+screen. HOME exit. D-pad = DS D-pad; Cross=A, Circle=B, Triangle=X,
+Square=Y, R = DS R. No touch, analog aiming, audio or saves.
+
+IF IT STOPS
+On missing code, execution stops and shows PC/target/reason, logs
+EXECUTION BLOCKED and saves psp-execution-stop.ppm. That is a dependency
+stop, not a success. Please return: mph_m5.log, psp-rom-screens.ppm,
+psp-execution-stop.ppm (if present), and a photo of the screen.
+Convert captures: python ppm_to_png.py INPUT.ppm OUTPUT.png
+
+BUILD FACTS
+Selection: 1,477 overlay/main bodies (incl. 409 overlay 1) + 894 recovered
+ITCM bodies, taken from the code the host run actually executed.
+ELF load 41,905,972 bytes; 11,571,380 bytes of expanded PSP RAM free above
+it (V32: 14,477,692). Contains ROM-derived data: do not publish.

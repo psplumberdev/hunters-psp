@@ -1,0 +1,154 @@
+M5 V28 PIXEL GENERATION DIAGNOSIS — 2026-12-13
+
+Scope: baseline diagnosis plus the low-cost host repair completed afterward.
+The measurements below under “pre-fix” record the blank-frame failure that
+motivated the changes; the completed host result is recorded at the end.
+No PSP hardware result is claimed.
+
+PRIMARY OBSERVED BLOCKER (PRE-FIX): ZERO PROJECTION FROM MISSING ARM9 MATH MMIO
+
+One instrumented bounded startup reproduced the existing result exactly:
+  FIFO words=214432 commands=180515 vertices=68707
+  attempts=53288 triangles=0 reject_area=53288 reject_w=0 covered=0
+
+The first submitted triangle had distinct object coordinates:
+  (0,16384,0), (16384,16384,0), (16384,0,0)
+Its position matrix was identity plus Z translation -204800.
+Its projection matrix was zero in all entries except m[15]=4096.
+All three clip coordinates became (0,0,0,4096).
+All three screen coordinates became (128,96), giving area zero.
+
+The zero coefficients were already present in direct MTX_LOAD_4x4 writes
+to 0x04000458. This is not a packed-FIFO decoding explanation for the first
+collapsed triangle. Projection setup includes guest PCs 020837AC..02083A78.
+
+A second diagnostic stopped at the first triangle and traced math MMIO:
+  DIVCNT=1 at guest PC 020809C4
+  numerator low=00000000, high=00001000 at 020809CC / 020809D8
+  denominator low=00004000 at 020809DC
+  quotient reads at 040002A0 / 040002A4 from 02080A44 / 02080A48
+The signed 64/32 quotient should be 0000000040000000. In this runtime,
+math writes fall through without retaining operands and reads return zero
+via main.c:367. Projection calculations consequently receive zero.
+Further projection division writes occur at 02083844..02083860 and
+020838E0..02083900. SQRT_RESULT reads also occur at 02080CB4.
+
+The existing division.c is generated ARM7 software code, not an ARM9
+hardware DIV/SQRT peripheral implementation. The vendored runner already
+has a reference in vendor/ndsrecomp/runner/src/io.cpp:348..531.
+
+CONFIRMED ADDITIONAL DEFECTS (PRE-FIX)
+
+1. FIFO aliases dropped (gx3d_cpu.h:456).
+   Only address 04000400 is routed to GXFIFO. Captured 32-bit writes at
+   04000404..0400041C total 47972 and are swallowed.
+   Replay of the same 299469 register writes with only alias routing
+   corrected yields FIFO words=262404, vertices=75928, attempts=63436,
+   triangles=0, reject_area=63436, covered=0.
+   This establishes a real transport bug, but fixing it alone does not
+   repair the already-zero direct-loaded projection.
+
+2. Matrix arithmetic (gx3d_cpu.h:52,99,128).
+   A scale-X-by-2 then incoming translation-X-by-1 probe returns Q12
+   translation 4096 instead of 8192 for MULT4x4. Its indexing disagrees
+   with the existing MULT4x3 path and the reference implementation.
+   MULT3x3 indexes tmp[12] although tmp has only 12 elements; UBSan stops
+   at gx3d_cpu.h:105. Its row/column indexing is also inconsistent.
+   apply_matrix replaces input W with 4096: an identity transform of
+   W=8192 returns W=4096. This matters when composing non-affine matrices.
+   The captured baseline executes no MULT4x4 or MULT3x3 commands, so those
+   two multiplication defects do not explain this particular blank frame.
+   Vertices are transformed at triangle assembly, not at vertex submission;
+   matrix changes between vertices can therefore affect earlier vertices.
+
+3. Clipping and depth (gx3d_cpu.h:179..232).
+   There is no homogeneous view-volume clipping, only a W==0 rejection
+   and framebuffer bounding-box clamping. A triangle wholly beyond the
+   near plane (Z=-8192, W=4096) incorrectly covers 1585 pixels.
+   Negative W is not rejected/clipped. Negative Z/W is clamped to depth 0,
+   collapsing the near half of the depth range instead of remapping it.
+
+4. Culling and primitives (gx3d_cpu.h:235..258,353).
+   POLYGON_ATTR is ignored. Disabling both polygon faces still draws
+   1585 pixels. Triangle strips do not alternate winding. Quad-strip
+   mode counts four vertices but produces zero triangle attempts.
+   Missing culling causes unwanted faces; it is not the observed
+   all-triangles-rejected cause.
+
+5. Viewport (gx3d_cpu.h:192..201,353..360).
+   VIEWPORT command 60 has a parameter count but no execution case.
+   A 128x96 viewport probe still draws at bounds (96,72)..(160,120),
+   outside the requested region (0,96)..(127,191).
+   Actual startup writes BFFF0000 twice: a full 256x192 viewport,
+   matching the hardcoded dimensions. Ignoring this command is a real
+   defect, but it is not the cause of the current collapsed projection.
+
+6. Frame lifecycle/readback (gx3d_cpu.h:137,180,355,447,468).
+   SWAP_BUFFERS is a no-op. Depth/coverage/pixel budget are cleared only
+   by reset, and the 512-triangle cap is cumulative until reset.
+   has_frame checks counts, not actual covered pixels; offscreen work
+   can therefore be mistaken for a usable frame.
+   Matrix-result registers return zero and GXSTAT is only a placeholder.
+   Texture coordinates, textures, materials and lighting remain unsupported;
+   the unknown counter includes known-but-unimplemented commands and must
+   not be interpreted as a count of corrupt command bytes.
+
+WHY THE EXISTING TEST PASSED
+
+test_gx3d.c draws one direct-command identity-matrix triangle. It exercises
+neither guest math MMIO nor alias FIFO traffic, matrix composition, clipping,
+viewport changes, culling or frame turnover. check_m5_startup.sh explicitly
+accepts triangles=0 and NO_ROM_SCREEN as the current bounded-runtime result.
+That is not a graphics-correctness gate.
+
+REPAIR ORDER (COMPLETED IN THIS RETRY)
+
+1. Integrate ARM9 DIV/SQRT MMIO, including operand readback and width/mode
+   semantics; verify the captured nonzero quotient and projection entries.
+2. Route the complete GXFIFO alias range. Repair matrix multiplication,
+   homogeneous W, and transform-at-submission behavior before relying on
+   geometry results.
+3. Implement clipping, polygon attributes/primitive assembly, viewport and
+   depth mapping, then frame swap/clear/budget lifecycle.
+4. Require actual covered pixels and nonuniform composited output before
+   claiming rendered game graphics. Texture/lighting work remains separate.
+
+COMPLETED LOW-COST HOST REPAIR
+
+The ARM9 DIV/SQRT registers now retain operands/results and implement the
+reference signed modes, divide-by-zero status, and 16/32-bit square roots.
+The complete 0x04000400..0x0400043F FIFO alias range is routed. Matrix 4x4
+and 3x3 arithmetic, input W preservation, submission-time transforms,
+homogeneous X/Y/Z clipping, POLYGON_ATTR culling, triangle/quad/strip
+assembly, VIEWPORT decoding, depth coverage, SWAP counting, and actual
+covered-pixel readback are implemented in the bounded CPU renderer.
+
+The focused UBSan GX3D test now covers math MMIO, FIFO aliases, matrix state,
+viewport, clipping, culling, depth, and BG0 composition. The completed host
+run reached IMAGE_RESULT FIRST_ROM_SCREEN with UNSUPPORTED_A=0 and
+UNSUPPORTED_B=0. Its graphics counters were:
+
+  fifo_words=4070 commands=2847 params=4012 vertices=1092
+  triangle_attempts=806 triangles=512 reject_clip=136 reject_cull=24
+  reject_area=155 swaps=7 viewport=0,0,256,192 pending=0
+
+The 512-triangle/1,000,000-pixel bounds remain intentional. Texture,
+lighting, blending fidelity, and PSP hardware presentation are separate
+follow-up work; this result establishes that the prior zero-area projection
+and blank CPU 3D path are repaired in the host runtime.
+
+REFERENCES / LOCAL PROBE ARTIFACTS
+
+Reference geometry: vendor/ndsrecomp/runner/vendor/melonds/GPU3D.cpp
+  MatrixMult4x4:633; MatrixMult3x3:687; clipping:956;
+  culling:1000; vertex transform:1416; viewport:2163; FIFO aliases:3083.
+Upstream: https://github.com/melonDS-emu/melonDS/blob/master/src/GPU3D.cpp
+Math reference: https://github.com/melonDS-emu/melonDS/blob/master/src/NDS.cpp
+
+Temporary diagnostic directory: /tmp/hunters-gx-diagnosis.rRWeH3
+  check.c / check: isolated probes against the unchanged production header
+  check m3: expected UBSan out-of-bounds failure
+  capture.c / runtime.log / trace.log / writes.bin: full bounded capture
+  first / first.log / math.log: math trace, stopping at first triangle
+  replay.c / replay-original.log / replay-aliases.log: same-stream comparison
+These files are temporary; this report preserves the relevant findings.

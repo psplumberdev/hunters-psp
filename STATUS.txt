@@ -1,3 +1,245 @@
+M5 V64 GE FENCE - 2026-12-31: latest state is in docs/CHATGPT_HANDOFF_2026-12-23.md (V64 section at the end).
+
+M5 V40 RESUME POINTS + REAL HALT — 2026-12-24
+Owner saw the green title on PSP (V39) but no log. Causes: no scePowerTick
+(auto-sleep) and a log never closed (FAT size lost on power-off); no touch.
+V40: (1) resume points: host runs the real boot and saves the full machine
+(m5-probe/savestate.h, M5_SAVE_STATE / M5_LOAD_STATE); PSP start menu loads
+data/title.state (frame 1250) or data/menu.state (1600). Resume == uninterrupted
+run bit for bit (RAM/DTCM/ITCM/screens). (2) Real CPU halt: ARM9 CP15 c7,c0,4 and
+ARM7 SWI 06 were no-op/"divide"; both CPUs spun in the idle loop. Title cost
+~970k -> ~109k guest insn per DS frame, screens identical. (3) Bit-exact render
+speedups (VRAM map cache, per-line OBJ list, incremental 3D edges, no 64-bit
+divide for vertex color). (4) PSP: dual screen, analog stylus + L tap, 8-frame
+minimum hold, adaptive present, power tick, log checkpoints, quick cart check.
+Package /mnt/voxelrw/MPH_M5_V40_PERFORMANCE, EBOOT sha256 72d4ca2c...
+Load 27.4 MB. Hardware UNTESTED. Evidence in the package's evidence/.
+
+M5 V34 SLIM TITLE TESTER — 2026-12-14
+Owner reports V33 on PSP: black screen, no debug text, then power-off
+(the same failure as the oversized V20 and full V27 builds).
+V33 was 35.4 MB EBOOT / 41.9 MB ELF load. V34 prunes startup dispatch
+entries to those the host run used: all ARM9 entries the trace saw,
+plus all ARM7 entries. The trace is build/v33/evidence/startup-trace-a.txt
+from host --frames 1200 with the scripted START input; it is written
+via M5_DUMP_EVIDENCE.
+--gc-sections drops the unreferenced bodies.
+Kept 2,452 of 3,765 entries.
+EBOOT 19,037,075 bytes; ELF load 25,484,524; 27,992,828 free.
+The host run with the pruned list reaches the same title image as V33,
+STOP=NONE (ppm sha256 796c06d5…).
+Package: /mnt/voxelrw/MPH_M5_TITLE_SCREEN_V34. EBOOT SHA256=e73d8f04781e5d1a9098024b5cceb9ee6d53413d0e2f8a9dfcc53f4fb2318ff0.
+Hardware UNTESTED. Tool: tools/prune_startup_banks.py.
+Stage: build/v33/psp-stage-v34.
+
+M5 V33 HOST TITLE SCREEN — 2026-12-14
+Host-only bounded run reaches the title screen ("TOUCH TO START") at frame
+1200 with STOP=NONE and zero faults, using scripted START presses. Path:
+logo, online notice, intro, movie (overlay 1 + recovered ITCM player code),
+title. Bottom screen black (UNSUPPORTED_B=1); touch input unimplemented.
+New: frontier loop, local entry-point regeneration, overlay 1 shared-range
+dispatch, recovered ITCM bank, gamecard DMA, ARM7 sound-table SWIs.
+PSP tester built and copied to /mnt/voxelrw/MPH_M5_TITLE_SCREEN_V33;
+hardware UNTESTED. Evidence:
+docs/evidence/m5-v33-title-screen.txt.
+
+M5 V31 GRAPHICS COMPOSITION — 2026-12-13
+Fixed repeated translucent-ID blending, alpha-test thresholds, 2D layer
+selection/blending/brightness, semi-transparent OBJ and 3D BG0 scrolling.
+Same MMIO test: V30 fails 13/20 checks; V31 passes 20/20. Nine focused
+UBSan executables and six memory tests pass; rebuilt PSP image fits RAM.
+Default host capture: frame 60, zero faults, recognizable Nintendo logo.
+Later host-only capture: frame 180, zero faults, still the Nintendo logo;
+not a title/menu or gameplay pass. Real stream rejects 63,399 duplicate
+translucent pixels by frame 180. Full polygon sorting remains incomplete.
+Voxel: MPH_M5_GRAPHICS_COMPOSITION_V31 folder/ZIP, actual PNGs and logs.
+V31 physical PSP test remains UNTESTED. Previous packages are preserved.
+Evidence: docs/evidence/m5-v31-graphics-composition.txt.
+
+M5 V30 TEXTURED GRAPHICS — 2026-12-13 (historical handoff)
+Flat-color startup failure fixed: the final actual host capture now shows
+a recognizable Nintendo logo. Texture VRAM, all seven texture formats,
+perspective UV/colors, material/lighting and alpha handling are connected
+to the executable. A leftover inner-loop early stop is also fixed.
+Eight focused UBSan executables and six memory tests pass. The same MMIO
+checkerboard fails on V29 (white) and passes on V30 (red/green).
+Final host run: zero faults, 72,183,678 guest instructions, first visible
+frame 44 -> settled frame 60, 24 published frames, zero budget hits.
+Voxel: MPH_M5_TEXTURED_GRAPHICS_V30 folder/ZIP, real PNGs and test evidence.
+Full game rendering remains incomplete; V30 PSP hardware is UNTESTED.
+Owner clarified the reset was CODEX, not the PSP. V28/V29 are preserved.
+Evidence: docs/evidence/m5-v30-textured-graphics.txt.
+
+M5 V29 GRAPHICS REPAIR DIAGNOSTIC — 2026-12-13 (historical handoff)
+Full-width math, clipping/culling, viewport/frame lifecycle and sprite
+addressing/brightness fixes pass six focused UBSan executables and six
+memory tests. Final host startup has zero faults, 4,016 triangles and 23
+published 3D frames, but the inspected Hunters PNG is still uniform white/
+green. Textures, lighting, blending and exact FIFO timing remain incomplete.
+Separate V29 package: /mnt/voxelrw/MPH_M5_GRAPHICS_REPAIR_V29 (plus ZIP).
+Hardware V29 is UNTESTED. Owner previously saw V28's bar and screen switching,
+then said "it.reset"; affected device/action remain unclear and the shared
+V28 log is unchanged. V29 was not delivered when that report arrived.
+Do not claim a reset fix or game-graphics success. V28 is preserved.
+Evidence: docs/evidence/m5-v29-graphics-repair.txt.
+
+M5 V28 CURRENT-SOURCE PSP TEST — 2026-12-13 (historical handoff)
+Fresh V28 executable and real host PNGs are staged in Voxel as
+MPH_M5_CURRENT_GRAPHICS_V28, separate from V27. Graphics/display/DMA tests
+and the zero-fault bounded startup pass, but a wider SQRT test fails and
+the inspected Hunters capture is mostly blank. FIRST_ROM_SCREEN is only
+a nonuniform-pixel heuristic, NOT a recognizable-game-image result.
+The PSP executable now saves psp-rom-screens.ppm. Hardware test is pending.
+Evidence: docs/evidence/m5-v28-current-hardware-handoff.txt.
+
+M5 v28 CPU 3D PATH RETRY — PRE-FIX BASELINE — 2026-12-13
+The low-cost graphics retry now owns ARM9 3D registers/GXFIFO in a bounded
+CPU-side DS geometry path and passes the new GX3D_CPU regression. The packed
+GXFIFO parameter table was corrected against vendored melonDS, including the
+32-word SHININESS command and one-word POP/STORE/RESTORE commands. The fresh
+pre-fix host check still reached STOP=NONE with zero rejected entries and zero startup
+faults. The real stream submits 68,707 vertices and 53,288 triangle attempts,
+but all project to zero area; IMAGE_RESULT remains NO_ROM_SCREEN and the
+explicit graphics boundary is UNSUPPORTED_A=8, UNSUPPORTED_B=0. Do not widen
+the bank set or claim PSP rendering yet. Next: compare the first valid matrix
+load/multiply words at a frozen FIFO boundary, then rerun the same bounded
+host gate. This baseline is superseded by the graphics pixel-path fix recorded
+below. Evidence: docs/evidence/m5-v28-cpu-graphics-roadmap.txt.
+
+248 MISSING BANK CODE SOURCES RECOVERED — 2026-12-13
+Recovered all 248 missing bank identities' guarded guest code from the
+checksum-verified official v0.7.6 Linux release: 132 ARM7 and 116 ARM9 banks,
+19,667 guarded bodies, 202,975 dispatch rows and 787,450 code bytes counted
+per bank. All 248 regenerated banks pass exact dispatch/guard comparisons
+and host/PSP C syntax checks (744 C units per compiler).
+This recovers code, not the full historical RAM images: original capture
+identities remain unavailable and the strict upstream inventory is 18/266.
+The recovered sources are separate from the hardware-tested M5 build.
+Bundle: build/MPH_RECOVERED_248_BANKS_V076.tar.gz.
+Details: docs/evidence/missing-banks-recovery-2026-12-13.txt.
+
+M5 v27 CPU-FRONTIER AND GRAPHICS BOTTLENECK INTERNAL — 2026-12-13
+The host-only continuation admits the exact ARM9 bodies 0212401C-02124024,
+02124024-02124030, and 02124030-0212403C after the V26 boundary. The bounded
+run reaches STOP=NONE at 261,464,189 guest instructions with
+REJECTED_ENTRY=0 and STARTUP_FAULTS=0; it ends at the diagnostic budget, not
+at a missing CPU body. The candidate contains 2,310 selected bodies and
+56,236 packed guard bytes. The full-size V27 PSP image was built, but the
+owner reported a black screen followed by power-off. A slim replacement keeps
+the 839 overlay bodies actually entered by the bounded run: EBOOT size
+32,464,379 bytes, ELF load 38,214,756 bytes, and 15,262,596 bytes of expanded
+RAM above the load end. The owner retested this slim image on PSP and reports
+the diagnostic completed: 239 emulated display frames, 3,364 DMA transfers,
+CPU STOP=NONE, UNSUPPORTED_A=72, UNSUPPORTED_B=0, and no image. This confirms
+the bounded diagnostic boots on hardware; it does not establish a ROM screen
+or playable game. V24 remains the hardware-tested baseline for earlier work.
+
+Graphics exploration now localizes the bottleneck: settled DISPCNT_A is
+00110118, enabling 3D BG0 with blending, so the bounded renderer reports
+UNSUPPORTED_A=72. DISPCNT_B has no enabled BG layer and produces no OBJ pixels.
+Both captured screens remain uniform and IMAGE_RESULT is NO_ROM_SCREEN. The
+remaining graphics work is the native 3D/blend path. The source inventory has
+19,725 admissible ARM9 bodies after startup-bank exclusion: 2,310 selected and
+17,415 unselected; the latter are not proven reachable from this path. Evidence:
+docs/evidence/m5-v27-cpu-graphics-internal.txt.
+
+M5 v23 HARDWARE TARGET REACHED — 2026-12-12
+Owner reports the copied V23 recomp "passed exactly as predicted" on PSP.
+Expected boundary: ARM9 UNSUPPORTED_BRANCH 021272EC -> 0212731C.
+EBOOT SHA256=55826adf8fefe0df05a5a61774d2b2b52eb15f2b93d246a846c2b1ba9cda8d68.
+Preserved baseline: checkpoints/m5-v23-hardware-confirmed/ and the V23 bundle.
+This is an owner-reported diagnostic pass; no raw device log was supplied.
+No ROM screen or playable game is established. Owner authorizes the next
+bounded recomp continuation.
+
+M5 v24 PSP PACKAGE READY — 2026-12-12
+V24 continues past the owner-confirmed V23 stop and reaches the next explicit
+ARM9 boundary: UNSUPPORTED_BRANCH 02140814 -> 02140840. The host suite, PSP
+build, expanded-memory gate and ZIP integrity checks pass. The selection is
+1,209 verified bodies with 29,968 packed ROM guard bytes.
+EBOOT=32,893,659 bytes; ELF load=38,643,932; expanded-RAM headroom=14,833,420.
+EBOOT SHA256=81d877c67b2beace707b5324353473ad1055626051a3243e75cfb9680db335cd.
+Package: build/MPH_M5_CONTINUATION_V24.zip.
+The complete V24 folder and ZIP are copied and checksum-verified in Voxel at
+/mnt/voxelrw/MPH_M5_CONTINUATION_V24/ and /mnt/voxelrw/MPH_M5_CONTINUATION_V24.zip.
+Owner reports the V24 hardware test passed as planned. Expected result is in
+build/MPH_M5_CONTINUATION_V24/expected-host.txt. IMAGE_RESULT remains
+NO_ROM_SCREEN; no playable game is established.
+
+M5 v25 WIDE INTERNAL CONTINUATION — 2026-12-12
+Following the V24 hardware pass, the host-only candidate expands from 1,209 to
+2,233 verified generated bodies in two 512-body batches. The full internal
+regression suite and 10 Python ROM/memory tests pass. The trace advances to
+ARM9 UNSUPPORTED_BRANCH 0212527C -> 02125288 with REJECTED_ENTRY=0,
+49,671,128 guest instructions, 94 completed DMA transfers and IPC
+SEND9=15/RECV7=15/SEND7=9/RECV9=9. IMAGE_RESULT remains NO_ROM_SCREEN.
+No V25 PSP build or Voxel deployment was made. Evidence:
+docs/evidence/m5-v25-wide-internal.txt and logs/m5-v25-wide2-host.txt.
+
+M5 v26 GRAPHICS-CONDITIONED WIDE INTERNAL — 2026-12-12
+The prior host trace's UNSUPPORTED_B=1 was identified as an enabled OBJ layer
+on display engine B, not a CPU branch. Normal bounded 4bpp/8bpp OBJ scanout,
+OAM priority/flip/shape/size handling, palette-bank selection and tile
+addressing are now modeled; affine and mosaic cases remain explicit
+boundaries. The engine-B OBJ/display regression passes.
+The exact missing 02125288 fall-through and 74 total ROM-derived continuation
+bodies are admitted, expanding the candidate to 2,307 bodies and 56,204 guard
+bytes. Full internal checks pass. The host reaches
+ARM9 UNSUPPORTED_FALLTHROUGH 02124018 -> 0212401C with REJECTED_ENTRY=0,
+51,810,087 guest instructions, IPC SEND9=18/RECV7=18/SEND7=13/RECV9=13,
+116 completed DMA transfers, and UNSUPPORTED_A=0 UNSUPPORTED_B=0.
+IMAGE_RESULT remains NO_ROM_SCREEN. No V26 PSP build or Voxel deployment was
+made. Evidence: docs/evidence/m5-v26-graphics-wide-internal.txt and
+logs/m5-v26-graphics-wide-host.txt.
+
+M5 CONTINUATION v23 — 2026-12-12 (historical build record)
+The selected overlay/dependency set now contains 1,180 verified bodies. The
+full UBSan host suite passes, including bank inventory, IME, call/debug, IRQ,
+overlay guards, ARM7 autoload, VRAM, IPC, display, ROM scanout, DMA, cartridge
+reference, and card transport checks. The host reaches unsupported ARM9 branch
+021272EC -> 0212731C with REJECTED_ENTRY=0 and IMAGE_RESULT NO_ROM_SCREEN.
+The PSP build and expanded-memory checks pass: EBOOT 32,863,571 bytes, ELF
+load 38,613,844 bytes, and expanded-RAM headroom 14,863,508 bytes.
+EBOOT SHA256=55826adf8fefe0df05a5a61774d2b2b52eb15f2b93d246a846c2b1ba9cda8d68.
+Package: build/MPH_M5_CONTINUATION_V23.zip. Hardware was not rerun; the owner
+reported that the existing writes and banks passed. Evidence: logs/m5-ime-host.txt,
+logs/m5-v23-package.json, and docs/evidence/m5-v23-build.txt.
+
+M5 v21 HARDWARE TARGET REACHED — 2026-12-11
+Owner reports the copied v21 recomp reached its expected target stop on PSP.
+Packaged expectation: ARM9 UNSUPPORTED_FALLTHROUGH 02140D54 -> 02140D58.
+Raw device log not supplied; this records the owner's launch/startup result,
+not an independently checked counter trace or a rendered/playable game.
+Preserved baseline: checkpoints/m5-v21-hardware-confirmed/.
+EBOOT SHA256=50323ce5659bc22f761deea3165292466717f1265e2a62eda463a77411e636fd.
+Owner authorized continuing the recomp beyond that boundary; v22 in progress.
+
+M5 CONTINUATION v22 — 2026-12-11
+The pinned melonDS 1.0rc interpreter was built as a separate host oracle. The
+captured ARM9 stop state at 02126F14 was replayed for five instruction
+boundaries; normalized PC, registers, IRQ state, main RAM, DTCM and ITCM match
+byte-for-byte. Only that exact generated routine (02126F14-02126F24) was then
+admitted. Full UBSan regressions pass and the host now reaches the next
+unsupported resume: 02084704 -> 02127150. It remains NO_ROM_SCREEN and is not
+a playable-game or hardware pass. The v22 PSP artifact builds and packages.
+EBOOT SHA256=1703924159bb96be0dca5372ad38ccebc0413f9985d29ca0c2e763c9218773d8.
+Package: build/MPH_M5_CONTINUATION_V22.zip; installed and checksum-verified
+under /mnt/voxelrw/MPH_M5_CONTINUATION_V22/.
+Evidence: logs/m5-ime-host.txt, logs/m5-v22-package.json, and the local
+boundary replay outputs under build/m5-boundary-{native,oracle}/.
+
+M5 LAUNCH RETEST v21 CONTINUATION — 2026-12-11 (historical host/package record)
+The exact verified ARM9 continuation bodies through 02140D34 were admitted.
+Fresh host execution now reaches 02140D58 and stops at the next explicit
+boundary 02140D54 -> 02140D58. Full UBSan host regressions pass; no rejected
+entry occurs. The new trace remains NO_ROM_SCREEN and does not claim a game
+image. PSP build/package/memory gates pass.
+EBOOT=32,763,743 bytes; ELF load=38,514,012; headroom=14,963,340.
+EBOOT SHA256=50323ce5659bc22f761deea3165292466717f1265e2a62eda463a77411e636fd.
+The updated local bundle is build/MPH_M5_LAUNCH_V21.zip; hardware remains
+PENDING and no installation is claimed.
+Evidence: logs/m5-ime-host.txt, logs/m5-v21-package.json.
+
 M5 LAUNCH RETEST v21 — 2026-10-27
 User reports latest test black-screens and eventually turns off. The newest
 local package is v20; installed identity and device log are not available.
@@ -514,3 +756,12 @@ Known-launch v11 preserved in checkpoints/m5-v11-launched/.
 2026-10-14: User confirmed v12 test passes on PSP. ARM7 repair/startup VRAM
 milestone is now hardware-confirmed. Preserve checkpoints/m5-v12-hardware-pass/.
 Next authorized work is ARM9 call 020083B4 -> 020663C4.
+M5 v28 GRAPHICS PIXEL PATH FIX — 2026-12-13
+The blank CPU 3D path was repaired at low cost: ARM9 DIV/SQRT MMIO, GXFIFO
+aliases, fixed-point matrix/W handling, homogeneous clipping, POLYGON_ATTR
+culling, primitive strips, VIEWPORT, depth coverage, swap accounting, and
+actual pixel readback are now modeled. The focused UBSan GX3D test passes.
+The completed bounded host run submits 1,092 vertices and rasterizes 512
+triangles with active clipping/culling, reaches FIRST_ROM_SCREEN, and reports
+UNSUPPORTED_A=0 UNSUPPORTED_B=0. This is a host-runtime result, not a PSP
+hardware or playable-game claim. Evidence: docs/evidence/m5-v28-pixel-generation-diagnosis.txt.

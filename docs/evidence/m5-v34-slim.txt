@@ -1,0 +1,17 @@
+M5 V34 SLIM TITLE TESTER — 2026-12-14
+Owner reports V33 on PSP: black screen, no debug text, then power-off
+(the same failure as the oversized V20 and full V27 builds).
+V33 was 35.4 MB EBOOT / 41.9 MB ELF load. V34 prunes startup dispatch
+entries to those the host run used: all ARM9 entries the trace saw,
+plus all ARM7 entries. The trace is build/v33/evidence/startup-trace-a.txt
+from host --frames 1200 with the scripted START input; it is written
+via M5_DUMP_EVIDENCE.
+--gc-sections drops the unreferenced bodies.
+Kept 2,452 of 3,765 entries.
+EBOOT 19,037,075 bytes; ELF load 25,484,524; 27,992,828 free.
+The host run with the pruned list reaches the same title image as V33,
+STOP=NONE (ppm sha256 796c06d5…).
+Package: /mnt/voxelrw/MPH_M5_TITLE_SCREEN_V34. EBOOT SHA256=e73d8f04781e5d1a9098024b5cceb9ee6d53413d0e2f8a9dfcc53f4fb2318ff0.
+Hardware UNTESTED. Tool: tools/prune_startup_banks.py.
+Stage: build/v33/psp-stage-v34.
+

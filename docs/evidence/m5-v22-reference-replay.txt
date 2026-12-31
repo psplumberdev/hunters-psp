@@ -1,0 +1,27 @@
+M5 v22 reference-gated continuation — 2026-12-11
+
+Pinned source: melonDS 1.0rc, checkout e3fa6f4224e0d706df3ee262ae41cfb0deadc593.
+The independent oracle is a separate host executable using melonDS interpreter
+mode; it is not linked into the PSP runtime. No BIOS, firmware, ROM, save, or
+trace was uploaded.
+
+Fixture: the current host stop snapshot at ARM9 next-PC 02126F14, with both CPU
+register files, CPSR, CP15 state, IRQ registers, 4 MiB main RAM, ARM9 DTCM and
+ITCM. The replay executes five single-instruction boundaries from the same
+state. At steps 0–4, normalized PC/register text and SHA-256 hashes of main
+RAM, DTCM and ITCM match the native replay byte-for-byte.
+
+The verified generated body is 02126F14–02126F24:
+LDR r0,[PC,#8]; MOV r1,#0; STRB r1,[r0]; BX lr.
+It was admitted as a guarded overlay seed after the replay passed. The full
+host suite then reaches the next explicit boundary:
+STOP=UNSUPPORTED_RESUME CPU=ARM9
+AT_PC=02084704 ADDRESS_OR_TARGET=02127150
+
+Host result: 49,653,135 guest instructions; 6,120 completed card transfers;
+168,276 mapped VRAM writes; 89 DMA completions; IMAGE_RESULT NO_ROM_SCREEN.
+These are diagnostic facts, not a playable-game or rendering pass.
+
+PSP/package result: build and memory gates pass. EBOOT SHA-256 is
+1703924159bb96be0dca5372ad38ccebc0413f9985d29ca0c2e763c9218773d8.
+Hardware status: pending owner test.

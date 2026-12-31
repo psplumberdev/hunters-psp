@@ -1,0 +1,82 @@
+HUNTERS MISSING ARM7/ARM9 BANK CODE RECOVERY -- 2026-12-13
+
+RESULT
+Recovered the guarded guest-code ranges for all 248 bank identities missing
+from the source checkout: 132 ARM7 and 116 ARM9. Regenerated 248 separately
+named C banks, containing 19,667 validation bodies and 202,975 dispatch rows.
+Recovered bytes total 787,450, counting each bank generation separately.
+
+This is a new recovery result, not a retrieval of the original RAM captures.
+No complete original capture image was reconstructed. The strict upstream
+capture/source inventory remains 18/266. The 248 recovered source banks are
+staged separately and do not change the M5 EBOOT or its admitted bank set.
+
+SOURCE AND IDENTITY
+The private mstan/mph-bank-artifacts repository returned HTTP 404 even using
+the configured authenticated GitHub account. The public v0.7.6-alpha release
+contains all 266 compiled banks and exports their dispatch tables. Each row
+points to its exact guest-code byte-validation range. Those ranges and the
+ARM/Thumb modes were extracted from the matching Linux runner's ELF data.
+
+Release:
+https://github.com/mstan/MetroidPrimeHuntersRecomp/releases/tag/v0.7.6-alpha
+AppImage SHA256 (matches GitHub release asset digest):
+7b7fae61e5f253c02586f94e5c3ae41a722346b2092821c2ab059390e93a1f5d
+Runner SHA256 (matches the release's bank-manifest.txt):
+f8e96d003b68aeb4473842856d70ed3827c7f3ee0d0f664256e4b9088bb3bd8d
+Pinned ndsrecomp commit:
+74efebb5a462e11f2e7eb42f54037d81fa056243
+Local recompiler SHA256:
+a2569aec58badb16f0a473dca40ab91a032fac57519d6a7c587fbbee275df01e
+
+RECOVERY RULES
+- A known-byte mask distinguishes recovered guard bytes from storage padding.
+- Unknown bytes are excluded from function discovery using data ranges.
+- Explicit entry modes and exact body sizes come from release dispatch guards.
+- Automatic relocation scanning is disabled for the partial code images.
+- Original capture hashes/configs are untouched. Derived images have their own
+  identities and recovered_ symbol prefixes; never place them in capture/.
+- All recovered dispatch keys, guard bounds and guard bytes must match the
+  release. The generator omits 137 rows owned by preceding banks to preserve
+  the release's pruning. It updates and verifies exported dispatch lengths.
+- Differing bank generations at the same guest address remain separate.
+
+VALIDATION
+Host C syntax checks and exact dispatch/guard comparisons pass for 248/248.
+PSP GCC 4.3.5 C syntax checks also pass for all 248/248 banks, including both
+body shards and dispatch source for each bank (744 C units). The final check
+also verifies exported table lengths. Results: psp-syntax-verification.json.
+Seven regression tests verify acceptance of exact metadata and rejection of
+changed bytes, unknown bytes, wrong modes, missing/duplicate rows, and wrong
+exported table lengths. These tests pass.
+Existing M5 startup-bank and overlay generation checks pass unchanged:
+3,765 startup ranges; 2,310 overlay/dependency bodies; 56,236 guard bytes.
+No new gameplay runs, performance matrices, hardware tests or Voxel writes.
+
+ARTIFACTS
+build/bank-recovery-v076/recovered/recovery-manifest.json
+build/bank-recovery-v076/recompiled/verification.json
+build/bank-recovery-v076/psp-syntax-verification.json
+build/MPH_RECOVERED_248_BANKS_V076.tar.gz
+
+REPRODUCE (from /home/pspdev/hunters-psp)
+python3 tools/recover_mph_bank_fragments.py \
+  --runner build/bank-recovery-v076/squashfs-root/usr/bin/nds_runner \
+  --out build/bank-recovery-v076/recovered
+python3 tools/generate_recovered_mph_banks.py \
+  --recovered build/bank-recovery-v076/recovered \
+  --out build/bank-recovery-v076/recompiled --syntax-check
+env LD_LIBRARY_PATH=/home/pspdev/oot-build-tools/root/usr/lib:/home/pspdev/oot-build-tools/root/usr/lib/i386-linux-gnu \
+  python3 tools/generate_recovered_mph_banks.py \
+  --recovered build/bank-recovery-v076/recovered \
+  --out build/bank-recovery-v076/recompiled --syntax-check --verify-existing \
+  --cc /home/pspdev/minpspw-sdk/bin/psp-gcc \
+  --report build/bank-recovery-v076/psp-syntax-verification.json
+python3 -m unittest discover -s tools -p test_recovered_mph_banks.py -v
+
+NEXT INTEGRATION BOUNDARY
+These are generated source artifacts, not a new playable PSP build. Linking
+requires CPU-specific bank registration with original precedence and live-byte
+validation, plus the existing PSP size/RAM gates. Desktop ELF code is not PSP
+code. The original full RAM captures are still unavailable. Do not count this
+as a strict upstream capture-identity pass or a gameplay-validation pass.

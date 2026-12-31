@@ -1,0 +1,38 @@
+M5 CONTINUATION v24 PSP BUILD — 2026-12-12
+
+Starting point: owner-confirmed V23 diagnostic stop at 021272EC -> 0212731C.
+Preserved baseline: checkpoints/m5-v23-hardware-confirmed/.
+Selected overlay/dependency bodies: 1,209 (29 added).
+Packed ROM guard bytes: 29,968 (448 added).
+The selected bodies remain verbatim generated code from the pinned local
+Hunters recomp checkout; no runtime instruction or hardware model changed.
+
+Bounded UBSan continuation run:
+ARM9 instructions: 41,890,508 (V23: 41,881,367).
+ARM7 instructions: 7,776,481 (V23: 7,773,944).
+Total guest instructions: 49,666,989 (V23: 49,655,311).
+STOP=UNSUPPORTED_BRANCH CPU=ARM9
+AT_PC=02140814 ADDRESS_OR_TARGET=02140840
+REJECTED_ENTRY=0 STARTUP_FAULTS=1
+GUARDED_CODE dispatches=556301 OVERLAYS=0,4 BYTE_GUARD=1
+DMA starts=94 completed=94 units=5265 (V23: 92 / 4753).
+IPC SEND9=14 RECV7=14 SEND7=9 RECV9=9 (V23: 13 / 13 / 8 / 8).
+Display writes: 175 (V23: 169).
+IMAGE_RESULT NO_ROM_SCREEN
+
+PSP build and expanded-memory gate: PASS.
+EBOOT bytes: 32,893,659 (30,088 larger than V23).
+EBOOT SHA256: 81d877c67b2beace707b5324353473ad1055626051a3243e75cfb9680db335cd
+ELF load memory bytes: 38,643,932.
+Expanded PSP RAM headroom: 14,833,420 bytes.
+MEMSIZE: 1.
+ROM-input and memory-budget unit tests: 10 passed.
+
+Build command: bash tools/build_m5_psp.sh
+Full regression command: bash tools/check_m5_startup.sh
+Package command: python3 tools/package_m5.py
+Full-suite result: PASS. Package result: PASS. The complete V24 folder and ZIP
+are copied and checksum-verified in Voxel at
+/mnt/voxelrw/MPH_M5_CONTINUATION_V24/ and
+/mnt/voxelrw/MPH_M5_CONTINUATION_V24.zip.
+V24 hardware result: PENDING_OWNER_TEST. No rendered game is established.

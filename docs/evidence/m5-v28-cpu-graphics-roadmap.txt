@@ -1,0 +1,48 @@
+M5 V28 CPU 3D PATH / ROADMAP CHECK — 2026-12-13
+
+Scope: retry the V27 graphics step with a host CPU-side DS geometry path and
+the corrected packed-GXFIFO parameter table. No PSP hardware result is claimed;
+the PSP SDK tools are not available in this environment.
+
+UPDATE — GRAPHICS FIX COMPLETED
+
+The earlier zero-area result below was the pre-fix baseline. The low-cost
+repair added ARM9 DIV/SQRT MMIO, complete GXFIFO aliases, matrix/W fixes,
+homogeneous clipping, culling, primitive assembly, viewport decoding, depth
+coverage, and frame-state reporting. The focused UBSan GX3D test passes.
+The bounded host run now reports 1,092 vertices, 806 attempts, 512 rasterized
+triangles, 136 clip rejects, 24 cull rejects, 155 degenerate rejects, seven
+swaps, and no pending FIFO parameters. It reaches FIRST_ROM_SCREEN with
+UNSUPPORTED_A=0 and UNSUPPORTED_B=0.
+
+Implemented:
+- ARM9 3D register/GXFIFO ownership is routed to m5-probe/gx3d_cpu.h.
+- Packed GXFIFO command counts match the vendored melonDS table, including
+  matrix 4x3/3x3 commands, POP/STORE/RESTORE parameters, and SHININESS(32).
+- Fixed-point matrix operations, bounded depth rasterization, and BG0 3D
+  compositor plumbing are covered by test_gx3d.c.
+- Raster work is bounded at 512 rasterized triangles and 1,000,000 pixel visits.
+
+Pre-fix host check:
+- Bank inventory: PASS, 3,765 non-overlapping ARM/Thumb banks.
+- Focused suite: PASS, including GX3D_CPU, display/scanout, DMA, VRAM, IPC,
+  IRQ, overlay, ARM7 autoload, cartridge, and card transport tests.
+- STOP=NONE CPU=ARM9, REJECTED_ENTRY=0, STARTUP_FAULTS=0.
+- GX3D CPU fifo_words=214432 commands=180515 params=206072 vertices=68707
+  triangles=0 unknown=81289 pending=0.
+- GX3D CPU attempts=53288 reject_w=0 reject_area=53288; the stream is reaching
+  geometry submission, but its captured matrix state still projects every
+  attempted triangle to zero area.
+- IMAGE_RESULT=NO_ROM_SCREEN; ROM_SCANOUT remains uniform with
+  UNSUPPORTED_A=8 and UNSUPPORTED_B=0.
+
+Remaining roadmap:
+1. Compare the repaired first valid MTX_LOAD/MTX_MULT sequence against
+   melonDS at a frozen FIFO boundary; do not widen the ARM9 bank set yet.
+2. Extend the focused tests for texture, lighting, blending, and frame
+   turnover before attempting a PSP presentation path.
+3. Keep the CPU geometry and pixel budgets bounded while compositor fidelity
+   is brought up incrementally.
+
+Acceptance remains explicit: no fake ROM image is substituted for the repaired
+but still bounded 3D/compositor path.

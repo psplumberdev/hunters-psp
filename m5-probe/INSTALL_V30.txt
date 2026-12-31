@@ -1,0 +1,44 @@
+MPH M5 TEXTURED GRAPHICS V30 - PSP-3000 DIAGNOSTIC
+
+The owner clarified that Codex was reset, not the PSP. This build fixes
+graphics paths; it is not a response to a new hardware-crash report.
+Keep the V28 and V29 packages unchanged for comparison.
+
+NEW FIXES
+Texture VRAM and palettes now feed the rasterizer. All seven DS texture
+formats are decoded, including compressed 4x4 and alpha-indexed textures.
+Texture coordinates, repeat/flip/clamp and transform modes are handled.
+Vertices interpolate color and texture coordinates with perspective, instead
+of painting each triangle in its first vertex's color. Material colors,
+normal/light commands and a separate directional matrix are implemented.
+Transparent texels no longer cover pixels or write depth. Basic translucent
+color blending is supported; polygon sorting/IDs remain approximate.
+The inner scheduler no longer freezes at the first visible pixels. The
+snapshot continues 16 display frames, bounded by 272 startup windows.
+
+EVIDENCE AND LIMITS
+images/hunters-host.png is the actual final ROM-authored host capture.
+images/texture-fixture.png is a controlled red/green checkerboard produced
+through the executable's VRAM writes and geometry command registers.
+The identical checkerboard test fails on V29 (white) and passes on V30.
+Other images show the triangle compositor and clipping/viewport fixtures.
+These are renderer captures, not AI artwork or physical PSP screenshots.
+Eight focused UBSan executables and six memory-budget unit tests pass.
+The full historical CPU suite was not rerun. Exact raster rounding,
+translucent sorting/IDs, wireframe, toon/shadow/fog effects, complete 2D
+blending, and cycle-accurate geometry FIFO stalls remain incomplete.
+A visible startup logo is not a gameplay or full-graphics correctness pass.
+
+PSP TEST
+Copy the complete MPH_M5_TEXTURED_GRAPHICS_V30 folder to PSP/GAME on the
+memory stick of a PSP-3000 with expanded-memory custom firmware. Keep all
+four files in data. Launch MPH M5 Textured Graphics v30. Cartridge checks
+and the diagnostic take several minutes; V30 hardware timing is unmeasured.
+This is a stopped snapshot, not an interactive game.
+L switches DS screens; SELECT toggles diagnostics; HOME exits.
+Return mph_m5.log, psp-rom-screens.ppm and a photo from this V30 folder.
+On a computer: python ppm_to_png.py psp-rom-screens.ppm psp.png
+
+Hardware V30 remains untested. The package has verified checksums and its
+own source/memory/test evidence. The included ROM data is owner-local:
+do not publish this bundle.

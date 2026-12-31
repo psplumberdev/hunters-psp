@@ -1,6 +1,6 @@
 M5 bank inventory PASS: 3765 non-overlapping ARM/Thumb banks
-Overlays 0/4 and main dependencies: 1106 bodies; v17 baseline + v20 executed paths + native dependencies
-Guard bytes: 27316 packed, formerly 1658048
+Overlays 0/4 and main dependencies: 1127 bodies; v17 baseline + v20 executed paths + native dependencies
+Guard bytes: 27952 packed, formerly 1658048
 make: Entering directory '/home/pspdev/hunters-psp/m5-probe'
 Makefile:19: warning: overriding recipe for target 'mph_m5.elf'
 /home/pspdev/minpspw-sdk/psp/sdk/lib/build.mak:177: warning: ignoring old recipe for target 'mph_m5.elf'
@@ -19,17 +19,17 @@ pack-pbp EBOOT.PBP PARAM.SFO ICON0.PNG  \
 [3]          0 bytes | NULL
 [4]          0 bytes | NULL
 [5]          0 bytes | NULL
-[6]   32695836 bytes | mph_m5_strip.elf
+[6]   32738252 bytes | mph_m5_strip.elf
 [7]          0 bytes | NULL
 rm -f mph_m5_strip.elf
 make: Leaving directory '/home/pspdev/hunters-psp/m5-probe'
    text	   data	    bss	    dec	    hex	filename
-32354224	 333484	5783628	38471336	24b06a8	m5-probe/mph_m5.elf
+32396156	 333964	5783628	38513748	24bac54	m5-probe/mph_m5.elf
 {
   "sfo_memsize": 1,
   "psp_user_memory_end": "0xbc00000",
-  "elf_load_memory_bytes": 38471340,
-  "elf_load_end": "0xadb07c4",
-  "psp_user_memory_above_elf_bytes": 15005756
+  "elf_load_memory_bytes": 38514012,
+  "elf_load_end": "0xadbad74",
+  "psp_user_memory_above_elf_bytes": 14963340
 }
-7456faab81be6f8408f04d757c817cde7b9e33a17587b50c65a33d7b9e229f98  m5-probe/EBOOT.PBP
+50323ce5659bc22f761deea3165292466717f1265e2a62eda463a77411e636fd  m5-probe/EBOOT.PBP

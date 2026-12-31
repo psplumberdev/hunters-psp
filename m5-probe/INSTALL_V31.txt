@@ -1,0 +1,38 @@
+MPH M5 GRAPHICS COMPOSITION V31 - PSP-3000 DIAGNOSTIC
+
+NEW FIXES
+Suppress repeated blending of translucent pixels with the same polygon ID.
+Honor ALPHA_TEST_REF. Compose the two immediately visible 2D layers using
+BLDCNT/BLDALPHA/BLDY, including semi-transparent sprites and per-pixel 3D
+alpha. Apply 3D BG0 horizontal scrolling with its transparent wrapped half.
+Polygon submission order is still used; full polygon sorting is NOT fixed.
+The PSP diagnostic keeps the bounded V30 startup duration and viewer controls.
+
+EVIDENCE AND LIMITS
+images/hunters-host.png is the default ROM-authored host snapshot.
+images/hunters-host-later.png is a separate, longer HOST-ONLY diagnostic.
+It reaches frame 180 with zero CPU faults but still shows the Nintendo logo,
+not a title/menu. Read evidence/host-later.txt for its stopping point.
+images/composition-fixture.png shows a translucent red triangle over a green
+background, produced through the runtime's real MMIO and compositor paths.
+These are renderer captures, not AI artwork or physical PSP screenshots.
+Nine focused UBSan test executables and six memory-budget unit tests pass.
+The same composition test fails 13 of 20 checks on V30; V31 passes all 20.
+Full sorting, exact coverage/depth/color rounding, wireframe, toon/shadow/fog,
+windows, affine/bitmap sprites and cycle-accurate FIFO timing remain incomplete.
+The full historical CPU suite was not rerun. A visible startup logo is not
+a gameplay, title/menu or complete-graphics correctness pass.
+
+PSP TEST
+Copy the complete MPH_M5_GRAPHICS_COMPOSITION_V31 folder to PSP/GAME on the
+memory stick of a PSP-3000 with expanded-memory custom firmware. Keep all
+four files in data. Launch MPH M5 Graphics Composition v31. Cartridge checks
+and the diagnostic take several minutes; V31 hardware timing is unmeasured.
+This is a stopped snapshot, not an interactive game.
+L switches DS screens; SELECT toggles diagnostics; HOME exits.
+Return mph_m5.log, psp-rom-screens.ppm and a photo from this V31 folder.
+On a computer: python ppm_to_png.py psp-rom-screens.ppm psp.png
+
+Hardware V31 remains UNTESTED. The package has verified checksums and its
+own source/memory/test evidence. Older packages are preserved. The included
+ROM data is owner-local: do not publish this bundle.

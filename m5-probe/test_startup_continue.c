@@ -32,7 +32,7 @@ int main(void) {
     assert(bus_read_u32_slow(0x023FFA80u)==0x1122AA44u);
     bus_write_u16_slow(0x02BFFA82u,0xBEEF);
     assert(bus_read_u32_slow(0x027FFA80u)==0xBEEFAA44u);
-    reset_test(); assert(load_startup_images());
+    reset_test(); assert(load_startup_images(0));
     /* Original ROM filesystem metadata must survive the main-RAM mirror. */
     assert(bus_read_u32_slow(0x027FFE0Cu)==0x45484D41u); /* AMHE */
     assert(bus_read_u32_slow(0x027FFE40u)==1454080u);

@@ -1,0 +1,73 @@
+M5 V28 CURRENT-SOURCE HARDWARE DIAGNOSTIC - 2026-12-13
+
+Requested scope: test the current changes with actual images, delivered to
+the mounted Voxel/C-drive share. No new graphics behavior fixes in this turn.
+The current main.c, gx3d_cpu.h, render2d.h and present_psp.h were rebuilt.
+V27 was NOT relabelled. All existing V27 artifacts are preserved.
+
+Changes for testability:
+- V28 identity in executable/SFO/viewer.
+- PSP executable now writes psp-rom-screens.ppm before entering its viewer.
+- GX3D regression writes a controlled red-triangle compositor capture.
+- Lossless PPM-to-PNG converter, separate current-package validator and
+  low-cost current-test runner. Wider SQRT operands tested separately.
+- Overlay generator supports a separate output directory and explicit
+  executed-PC selection, preserving the working full source selection.
+
+Build:
+Source commit 2901a37418335f130ef6527527a9c2b013682411 plus existing dirty tree.
+Exact staged source hashes are in the package's evidence/source-sha256.json.
+PSP compiler: minpspw psp-gcc 4.3.5. Rebuilt main.o and the 839-body overlay;
+unchanged startup-bank objects reused. Host uses GCC 14 and UBSan with
+rebuilt runtime/tests, reusing unchanged sanitized guest-bank objects.
+Fresh PBP bytes: 32482895
+SHA256: b28b2b18b5d197b8c644de642b6672ae0215fa8cb878e9803a5f7d0d27758dc7
+ELF load bytes: 38581204; MEMSIZE=1; space above load: 14896148 bytes.
+Package checks compare embedded ELF load segments, require PSP loader
+sections, enforce memory budget and verify folder/ZIP file checksums.
+
+The deleted legacy compiler dependencies were restored locally, not system-
+installed, under /home/pspdev/toolchains/legacy-psp-libs/root/usr/lib:
+https://archive.debian.org/debian/pool/main/m/mpfr4/libmpfr4_3.0.0-2_i386.deb
+SHA256 59a94936817022f556bb68940594360ec0be466b24fadaa669c4c02afa39cadf
+https://archive.debian.org/debian/pool/main/g/gmp/libgmp3c2_4.3.2+dfsg-1_i386.deb
+SHA256 95dcbe2656c7dd324261f09b23e19a90409530221f0c4725a598be9553cdf062
+These are host compiler dependencies, not imported game/runtime code.
+
+Reproduction (from repository root; stage created as m5-v28-stage):
+M5_EXECUTED_SOURCE=build/m5-executed-overlay-banks.txt \
+ M5_OUTPUT_DIR=m5-v28-stage python3 tools/generate_m5_overlay.py --write
+PATH=/home/pspdev/minpspw-sdk/bin:$PATH \
+ LD_LIBRARY_PATH=/home/pspdev/toolchains/legacy-psp-libs/root/usr/lib \
+ make -C m5-v28-stage -j1 -W main.c -W overlay0.c
+bash tools/test_m5_current.sh /home/pspdev/hunters-psp/m5-v28-stage \
+ /mnt/voxelrw/HUNTERS_CURRENT_V28_BUILD/host
+python3 tools/package_m5_current.py /home/pspdev/hunters-psp/m5-v28-stage \
+ /mnt/voxelrw/HUNTERS_CURRENT_V28_BUILD /mnt/voxelrw/MPH_M5_CURRENT_GRAPHICS_V28
+Package destinations must be new. The stage has current headers/main/tests,
+the generated slim overlay and unchanged original startup-bank objects.
+
+Results:
+- GX3D, display/ROM scanout, DMA UBSan tests PASS; six memory-budget tests PASS.
+- Extra math-width test FAILS 4/5 cases: sqrt(65536)=0, expected 256;
+  sqrt(0xffffffff)=255, expected 65535; 64-bit operands also truncate.
+  This is evidence of an existing remaining bug, not a fixed behavior.
+- Full historical regression suite NOT completed: the costly test_ime link
+  was cancelled to prioritize this graphics-focused test and startup run.
+- Fresh bounded startup: 53916688 guest instructions, STOP=NONE,
+  REJECTED_ENTRY=0, STARTUP_FAULTS=0. The run stops on a nonuniform capture.
+- Geometry: 1092 vertices, 954 triangle attempts, 14 triangles,
+  reject_clip=42, reject_cull=758, reject_area=147, swaps=7, pending=0.
+- Both unsupported flags are zero. That does NOT establish full 3D support.
+- Visual inspection: triangle-fixture.png shows a red triangle on black.
+  hunters-host.png is mostly blank: pale green top strip, gray upper screen,
+  white lower screen. No recognizable game scene. FIRST_ROM_SCREEN in the
+  runtime log is only the nonuniform-pixel heuristic, not visual acceptance.
+- Texture/lighting, frame lifecycle and clipping/culling parity remain
+  unverified. These snapshots are host output, not physical PSP output.
+
+Handoff:
+/mnt/voxelrw/MPH_M5_CURRENT_GRAPHICS_V28/ and matching ZIP.
+Copy the entire folder to PSP/GAME on PSP-3000 with expanded-memory CFW.
+Return mph_m5.log and psp-rom-screens.ppm, plus a photo. Physical hardware
+status: PENDING_OWNER_TEST. Diagnostic only; no playable-game claim.

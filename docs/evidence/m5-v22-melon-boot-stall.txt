@@ -1,0 +1,50 @@
+M5 v22 melonDS boot-logo stall investigation
+=============================================
+
+Date: 2026-12-11
+
+The checkpoint capture was extended with CPU and interrupt diagnostics. The
+result is a deterministic wait-state stall, not a renderer or timing drift:
+
+  frame 120: ARM9 PC=02088350 Halted=1; ARM7 PC=00001130 Halted=0
+  frame 600: ARM9 PC=02088350 Halted=1; ARM7 PC=0000115C Halted=1
+  frame 900: same CPU state as frame 600
+
+At frames 600 and 900 on the original pinned core:
+  ARM9 CPSR=0000001F IME=1 IE=0004000B IF=00280000
+  ARM7 CPSR=8000001F IME=1 IE=01040099 IF=00000000
+  card ROMCNT=27416000, SPICNT=0000C000
+
+The ARM9 pending flags are cart-transfer-done (bit 19) and GX FIFO (bit 21),
+but neither is enabled in IE. The ARM9 is therefore halted waiting for a
+different interrupt, while the ARM7 has already entered its halt path. The
+card command register is not advancing during the stall. This rules out a
+framebuffer capture problem and makes a renderer fault unlikely.
+
+Two compatibility fixes were tested:
+  - Direct-boot CP15/control state was updated and ExMemCnt was corrected to
+    0xE080 for this older core. The previous 0xE880 value selected ARM7 for
+    the cartridge and produced no ARM9 card traffic.
+  - The newer upstream FreeBIOS NTR payload was imported. ARM9 card commands
+    now appear in the trace and ARM7 follows a different startup path; the
+    captured Nintendo logo is clean, but the 1800-frame run still stops at
+    ARM9 PC=02088350 before the Hunters title screen.
+
+Remaining likely cause: this pinned melonDS core still differs from the
+newer core in the card/IPC service implementation. The newer upstream
+NDS.cpp cannot be transplanted by itself because it depends on a larger API
+set absent from this pinned tree. A native DS BIOS plus firmware dump, if
+available, remains the clean A/B test; otherwise the next software fix is a
+targeted port of the required card/IPC changes.
+
+Next diagnostic boundary: capture the last ARM7 IPC writes and the ARM9
+wait instruction/target before changing card transport. A native DS BIOS plus
+firmware dump, if available, is the clean A/B test; without one, the next
+fix belongs in direct-boot ARM7/IPC initialization rather than image capture.
+
+Diagnostic IRQ probe:
+  Injecting ARM9 IRQ 18 (IPC receive) at frame 120 clears that pending bit by
+  frame 600 but leaves the CPUs at the same halted PCs and leaves the card
+  command unchanged. Therefore the missing condition is not solved by merely
+  asserting the IRQ; the expected IPC/FIFO payload or ARM7 service sequence is
+  also absent. No IRQ workaround was added to the normal capture path.

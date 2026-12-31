@@ -1,0 +1,32 @@
+MPH M5 V42 - PERFORMANCE TESTER - PSP-3000
+
+Copy this whole folder to ms0:/PSP/GAME/MPH_M5_V42_PERFORMANCE/.
+Keep data/ next to EBOOT.PBP. Keep V41 as a separate fallback.
+Local owner testing only: contains game data; do not distribute.
+
+Start choice, controls and screen layout are the same as V41:
+  X title / CIRCLE menu / TRIANGLE cold boot, then START to run.
+  Analog stick = stylus cursor, L = tap. Touch screen on the right.
+
+WHAT CHANGED FROM V41 (speed only; same game behaviour)
+- 2D drawing now works a line at a time instead of pixel by pixel:
+  registers are read once per line and VRAM through a cached bank
+  lookup. This also speeds up the full-screen copy the game makes
+  every frame to show 3D on both screens. On the PC: 2D cost about
+  20% -> 7% of run time; a menu run 17.3 s -> 14.8 s. Checked against
+  the old drawing code on every line over ~2,000 frames (title ->
+  Adventure -> NEW GAME!) with no difference.
+- Direct jumps between game-code blocks are back on, with a fix: a
+  jump into overlay or ITCM code no longer repeats the start-up search
+  every time. On the PC dispatch cost about 3.8% -> 3.1%; the gain
+  should be larger on the PSP, whose small memory cache cannot hold
+  the old 96 KB lookup table.
+On the PC, RAM, CPU state and screens are identical to V41.
+
+NOT CLAIMED
+Smooth speed or anything past the menus on the PSP. NEW GAME! still does
+not enter level 1. The 3D is still drawn by the main CPU (next step).
+
+PLEASE RETURN mph_m5.log: the PERF lines give the real PSP speed
+(fps_x100=100 means 1 DS frame/s). If you test V41 too, its log helps
+measure what V42 gained.

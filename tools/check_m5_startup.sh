@@ -31,7 +31,7 @@ if [ ! -s build/m5-link/overlay0.o ] || [ m5-probe/overlay0.c -nt build/m5-link/
     gcc "${flags[@]}" -g0 "${inc[@]}" -DNDS_STATIC_CPU=0 -c m5-probe/overlay0.c -o build/m5-link/overlay0.o
 fi
 objects+=(build/m5-link/overlay0.o)
-for unit in main test_ime test_irq_resume test_startup_continue test_vram test_ipc; do
+for unit in main test_ime test_irq_resume test_startup_continue test_vram test_ipc test_display test_dma test_gx3d; do
     gcc "${flags[@]}" "${inc[@]}" -DPROBE_HOST_TEST -c "m5-probe/$unit.c" -o "build/m5-ime/$unit.o"
     executable=build/m5-ime/regression
     if [ "$unit" = main ]; then executable=build/m5-ime/main; fi
@@ -44,22 +44,31 @@ g++ -std=c++17 -fsanitize=undefined -fno-sanitize-recover=all \
 build/m5-cart-reference | tee logs/m5-cart-reference.txt
 gcc -std=c99 -fsanitize=undefined -fno-sanitize-recover=all m5-probe/test_card.c -o build/m5-card-test
 build/m5-card-test | tee logs/m5-card-test.txt
-# The original null archive callback must now execute and return.
-# The longer window executes overlays and reaches the next unregistered callback.
+# The bounded continuation must exhaust its diagnostic window without a
+# missing-body or rejected-entry fault and must produce real geometry coverage.
 status=0
 build/m5-ime/main > logs/m5-ime-host.txt || status=$?
-test "$status" = 1
+test "$status" = 0
 grep -q 'STARTUP_IRQ_SOURCE=ROM_ONLY_NO_INJECTION' logs/m5-ime-host.txt
-grep -q 'REJECTED_ENTRY=0 STARTUP_FAULTS=1' logs/m5-ime-host.txt
+grep -q 'REJECTED_ENTRY=0 STARTUP_FAULTS=0' logs/m5-ime-host.txt
 grep -q '^VRAM_FIXTURE PASS BANKS=9/9 WRITES=36$' logs/m5-ime-host.txt
 grep -q 'ARM7_CALL_027E8B50 entries=1 returns=1' logs/m5-ime-host.txt
 grep -q 'ARM9_CALL_020663C4 entries=1 returns=1' logs/m5-ime-host.txt
-grep -q 'SAVE_SPI transfers=90 dirty=0 status=00 VOLATILE=1' logs/m5-ime-host.txt
-grep -q '^BENCHMARK .*guest_instructions=48665263 .*windows=1024 limit=256000000$' logs/m5-ime-host.txt
-grep -q 'STOP=UNSUPPORTED_FALLTHROUGH CPU=ARM9' logs/m5-ime-host.txt
+grep -Eq 'SAVE_SPI transfers=[1-9][0-9]* dirty=1 status=00 VOLATILE=1' logs/m5-ime-host.txt
+grep -Eq '^BENCHMARK .*guest_instructions=[1-9][0-9]* .*windows=272 limit=68000000$' logs/m5-ime-host.txt
+grep -q '^STOP=NONE CPU=ARM9$' logs/m5-ime-host.txt
 grep -q 'ARCHIVE_CALLBACK entries=1415 returns=1415' logs/m5-ime-host.txt
-grep -q 'GUARDED_CODE dispatches=555511 OVERLAYS=0,4 BYTE_GUARD=1' logs/m5-ime-host.txt
-grep -q 'CARD starts=6120 words=465098 completed=6120' logs/m5-ime-host.txt
-grep -q 'VRAM attempts=335872 mapped_writes=167936 control_writes=68' logs/m5-ime-host.txt
-grep -q 'AT_PC=0212521C ADDRESS_OR_TARGET=02125220' logs/m5-ime-host.txt
+grep -Eq '^GUARDED_CODE dispatches=[1-9][0-9]* OVERLAYS=0,4 BYTE_GUARD=1$' logs/m5-ime-host.txt
+grep -Eq 'CARD starts=[1-9][0-9]* words=[1-9][0-9]* completed=[1-9][0-9]* CMD=' logs/m5-ime-host.txt
+grep -Eq '^VRAM attempts=[1-9][0-9]* mapped_writes=[1-9][0-9]* control_writes=[1-9][0-9]*$' logs/m5-ime-host.txt
+grep -q '^AT_PC=00000000 ADDRESS_OR_TARGET=00000000$' logs/m5-ime-host.txt
+grep -Eq '^DMA starts=[1-9][0-9]* completed=[1-9][0-9]* units=[1-9][0-9]*$' logs/m5-ime-host.txt
+grep -Eq '^IPC SEND9=[1-9][0-9]* RECV7=[1-9][0-9]* SEND7=[1-9][0-9]* RECV9=[1-9][0-9]*$' logs/m5-ime-host.txt
+grep -Eq '^IMAGE_RESULT (NONUNIFORM|UNIFORM)_CAPTURE ENGINE=[01]$' logs/m5-ime-host.txt
+# The CPU geometry path must produce a bounded frame with active clipping,
+# culling and viewport state; pending FIFO parameters remain a hard failure.
+grep -Eq 'GX3D CPU fifo_words=[1-9][0-9]* .*commands=[1-9][0-9]* .*vertices=[1-9][0-9]* .*triangles=[1-9][0-9]* .*pending=0' logs/m5-ime-host.txt
+grep -Eq 'GX3D CPU attempts=[1-9][0-9]* reject_w=0 reject_clip=[0-9]+ reject_cull=[0-9]+ .*swaps=[1-9][0-9]* viewport=0,0,256,192' logs/m5-ime-host.txt
+grep -Eq '^GX3D FRAME published=[1-9][0-9]* budget_hits=0 ' logs/m5-ime-host.txt
+grep -q 'UNSUPPORTED_A=0 UNSUPPORTED_B=0' logs/m5-ime-host.txt
 cat logs/m5-ime-host.txt

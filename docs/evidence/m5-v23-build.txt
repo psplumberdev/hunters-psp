@@ -1,0 +1,27 @@
+M5 CONTINUATION v23 PSP BUILD — 2026-12-12
+
+Selected overlay/dependency bodies: 1,180
+Generator checks: PASS
+Bank inventory: 3,765 non-overlapping ARM/Thumb banks
+Host checks: full UBSan suite PASS
+Host boundary: STOP=UNSUPPORTED_BRANCH CPU=ARM9
+Host AT_PC: 021272EC ADDRESS_OR_TARGET=0212731C
+Rejected entries: 0
+ROM image result: NO_ROM_SCREEN
+EBOOT bytes: 32,863,571
+EBOOT SHA256: 55826adf8fefe0df05a5a61774d2b2b52eb15f2b93d246a846c2b1ba9cda8d68
+ELF load memory bytes: 38,613,844
+Expanded PSP RAM headroom: 14,863,508 bytes
+MEMSIZE: 1
+
+This iteration prioritized host and PSP build checks. No new hardware run was
+performed; the owner-reported existing writes and banks result remains recorded
+in the project status.
+
+SUBSEQUENT HARDWARE CONFIRMATION — 2026-12-12
+After the V23 folder and ZIP were copied and verified on Voxel, the owner
+reported "passed exactly as predicted" and authorized another bounded recomp
+continuation. This confirms the expected diagnostic boundary by owner report:
+ARM9 UNSUPPORTED_BRANCH 021272EC -> 0212731C. No raw device log was supplied.
+Preserved executable, expected trace, hashes and source snapshot:
+checkpoints/m5-v23-hardware-confirmed/.

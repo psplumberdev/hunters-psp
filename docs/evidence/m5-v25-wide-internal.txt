@@ -1,0 +1,39 @@
+M5 V25 WIDE INTERNAL CONTINUATION — 2026-12-12
+
+Hardware baseline: owner reports V24 passed as planned at
+ARM9 UNSUPPORTED_BRANCH 02140814 -> 02140840. The V24 EBOOT and ZIP remain
+preserved and verified in Voxel; this wide run is host-only.
+
+Selection expansion:
+- V24 selected bodies: 1,209
+- V25 wide selected bodies: 2,233
+- New bodies: 1,024 in two bounded batches of 512
+- Packed ROM guard bytes: 54,376
+- Generator check: PASS
+
+The added bodies were selected by breadth-first traversal from the V24 stop
+and then from the first wide-run stop. Entries inside existing startup banks
+were excluded; every selected body is an exact generated ROM fragment and is
+checked by the existing byte guards. No return, IRQ, or graphics behavior was
+stubbed or bypassed.
+
+Full internal validation:
+- Python ROM and memory tests: 10 passed.
+- IME, call/debug, IRQ resume, overlay guard, ARM7 autoload: PASS.
+- VRAM, IPC, display, ROM scanout, DMA, cartridge, card transport: PASS.
+- Startup rejected entries: 0.
+
+Wide startup trace:
+BENCHMARK guest_instructions=49,671,128 windows=1024.
+ARM9 instructions=41,893,798; ARM7 instructions=7,777,330.
+GUARDED_CODE dispatches=556,567 OVERLAYS=0,4 BYTE_GUARD=1.
+IPC SEND9=15 RECV7=15 SEND7=9 RECV9=9.
+DMA starts=94 completed=94 units=5265.
+STOP=UNSUPPORTED_BRANCH CPU=ARM9
+AT_PC=0212527C ADDRESS_OR_TARGET=02125288
+REJECTED_ENTRY=0 STARTUP_FAULTS=1
+IMAGE_RESULT NO_ROM_SCREEN
+
+The wider host test advances beyond V24 while preserving explicit failure at
+the next unsupported branch. No V25 PSP build or Voxel deployment was made;
+V24 remains the hardware-tested package.

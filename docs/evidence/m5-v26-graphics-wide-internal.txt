@@ -1,0 +1,45 @@
+M5 V26 GRAPHICS-CONDITIONED WIDE INTERNAL — 2026-12-12
+
+Baseline: the owner reports the V24 PSP package passed as planned at
+ARM9 UNSUPPORTED_BRANCH 02140814 -> 02140840. V24 remains preserved and
+checksum-verified in Voxel; this V26 candidate is host-only.
+
+Graphics condition:
+- The prior trace reported UNSUPPORTED_B=1 because display engine B had OBJ
+  enabled; the renderer treated all OBJ as an unsupported layer.
+- Added bounded normal 4bpp/8bpp OBJ scanout with OAM priority, flips, shape/
+  size mapping, palette-bank selection, 1D/2D tile addressing and explicit
+  affine/mosaic boundaries.
+- Added a direct engine-B OBJ/display regression fixture. It passes and keeps
+  unsupported graphics behavior explicit.
+
+Continuation:
+- V25 wide selected bodies: 2,233
+- V26 selected bodies: 2,307
+- New exact continuation bodies: 74, including the missing 02125288
+  fall-through body that connects the prior boundary.
+- Packed ROM guard bytes: 56,204
+- Generator check: PASS
+
+Full internal validation:
+- Python ROM and memory tests: 10 passed.
+- IME, call/debug, IRQ resume, overlay guard, ARM7 autoload: PASS.
+- VRAM, IPC, display bus, ROM scanout/OBJ, DMA, cartridge, card transport:
+  PASS.
+- Startup rejected entries: 0.
+
+Host trace:
+BENCHMARK guest_instructions=51,810,087 windows=1024.
+GUARDED_CODE dispatches=557,657 OVERLAYS=0,4 BYTE_GUARD=1.
+IPC SEND9=18 RECV7=18 SEND7=13 RECV9=13.
+DMA starts=116 completed=116 units=7757.
+STOP=UNSUPPORTED_FALLTHROUGH CPU=ARM9
+AT_PC=02124018 ADDRESS_OR_TARGET=0212401C
+REJECTED_ENTRY=0 STARTUP_FAULTS=1
+IMAGE_RESULT NO_ROM_SCREEN
+ROM_SCANOUT A=72F3DDC5 B=3910DDC5 NONUNIFORM_A=0 NONUNIFORM_B=0
+UNSUPPORTED_A=0 UNSUPPORTED_B=0
+
+The display boundary is cleared, but both captured screens remain uniform and
+there is still no ROM screen or playable-game claim. No V26 PSP build or Voxel
+deployment was made.

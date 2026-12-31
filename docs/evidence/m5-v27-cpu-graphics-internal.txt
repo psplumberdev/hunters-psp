@@ -1,0 +1,71 @@
+M5 V27 CPU-FRONTIER AND GRAPHICS BOTTLENECK — 2026-12-13
+
+Scope: internal exploration and hardware diagnostic retest from the V26 source
+state. The V24 PSP package remains the earlier hardware-tested artifact. A
+full-size V27 PSP image was first built and the owner reported a black screen
+followed by power-off. The slim executed-path replacement then booted and
+completed its bounded diagnostic on PSP; no ROM screen or playable game is
+claimed.
+
+CPU continuation:
+- Added the exact upstream ARM9 bodies 0212401C-02124024,
+  02124024-02124030, and 02124030-0212403C.
+- The first body calls existing 0213E91C and falls through to 02124024.
+  The second calls existing 02084C60 and falls through to 02124030.
+- Selected bodies: 2,310; packed guard bytes: 56,236.
+- Host result: STOP=NONE, REJECTED_ENTRY=0, STARTUP_FAULTS=0, with
+  261,464,189 guest instructions and 730,429 guarded dispatches in the
+  bounded run. The run ends at the diagnostic instruction budget rather than
+  at a missing CPU body. ARM7 has no current unsupported CPU frontier; its
+  generated startup units remain compiled and exercised.
+
+PSP load-size follow-up:
+- The full 2,310-body image was 34,610,987 bytes as EBOOT and had a
+  40,361,364-byte ELF load footprint. After the black-screen/power-off report,
+  the executed host trace was used to retain the 839 overlay bodies actually
+  entered by the bounded run; this produces 23,752 packed guard bytes.
+- The slim replacement is 32,464,379 bytes as EBOOT with a 38,214,756-byte
+  ELF load footprint and 15,262,596 bytes above the load end in expanded PSP
+  RAM. Its host result is unchanged: STOP=NONE, zero rejected entries and
+  zero startup faults, with UNSUPPORTED_A=72 and UNSUPPORTED_B=0.
+- The slim folder and ZIP were copied and checksum-verified to the C-drive
+  share at `/mnt/voxelrw/MPH_M5_CPU_GRAPHICS_TEST_V27/` and
+  `/mnt/voxelrw/MPH_M5_CPU_GRAPHICS_TEST_V27.zip`.
+- Owner-reported hardware result: 239 emulated display frames, 3,364 DMA
+  transfers, CPU STOP=NONE, UNSUPPORTED_A=72, UNSUPPORTED_B=0, and no image.
+  This confirms PSP boot/completion of the bounded diagnostic, not rendering.
+
+Remaining generated ARM9 inventory:
+- 19,725 admissible ARM9 bodies remain after excluding the pinned startup
+  banks and retaining only the supported overlay-0/overlay-4/main source set.
+- 2,310 are selected by the current bounded candidate; 17,415 remain
+  unselected. All currently selected bodies are ARM mode; the inventory has
+  no Thumb rows in this source set.
+- This is an admission/coverage inventory, not a claim that all 17,415 bodies
+  are reachable from the present startup path. The next reachable frontier is
+  now a budget/loop question, not an observed missing-body fault.
+
+Graphics bottleneck at the settled state:
+- DISPCNT_A=00110118: mode 1, BG0 marked as 3D, with blending enabled.
+  The bounded renderer reports UNSUPPORTED_A=72 (3D plus blending). It does
+  not substitute a fake 2D frame for the real 3D path.
+- DISPCNT_B=00111035 has no enabled BG layer; OBJ is enabled, but no visible
+  OBJ pixels were produced.
+- VRAM_NONZERO=23957,0,0,0,604,0,137,0,0. The captured main BG sample and
+  index are zero, and OBJ_PIXELS A=0 B=0. Both final captures are uniform:
+  NONUNIFORM_A=0 NONUNIFORM_B=0, IMAGE_RESULT=NO_ROM_SCREEN.
+- Therefore the remaining graphics work is the native 3D display/geometry
+  path (plus the bounded blend path), not another blanket OBJ or 2D tile
+  support toggle. The 2D/OBJ regression remains passing.
+
+Focused regression after the diagnostics:
+DISPLAY_BUS PASS
+ROM_SCANOUT_TEST PASS
+
+Full host/UBSan startup check:
+- Bank inventory PASS (3,765 non-overlapping ARM/Thumb banks).
+- IME, call/debug, IRQ resume, overlay guard, ARM7 autoload, VRAM, IPC,
+  display/ROM scanout, DMA, cartridge reference, and card transport tests all
+  PASS.
+- The full startup run repeats the same STOP=NONE, zero-fault result and
+  records 730,429 guarded dispatches and 3,364 completed DMA transfers.

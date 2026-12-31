@@ -1,17 +1,18 @@
-MPH M5 Launch retest v21 - 2026-10-27 (PSP-3000 target)
+MPH M5 CPU/Graphics Test v27 — slim PSP-3000 target
 
-Copy the COMPLETE MPH_M5_LAUNCH_V21 folder into PSP/GAME.
-Keep the known-working v17 folder available separately.
+Copy the complete MPH_M5_CPU_GRAPHICS_TEST_V27 folder into PSP/GAME.
+Keep the hardware-confirmed V23 folder available separately.
 Keep all four data files: arm9.bin, arm7.bin, header.bin, and game.nds.
 game.nds is your verified USA revision-0 ROM (64 MiB).
-Launch "MPH M5 Launch retest v21". Results are saved to mph_m5.log.
-The first screen says "MPH v21 entered main. Opening log..." BEFORE callback
-setup. LAUNCH_STAGE lines then record log opening and callback setup.
+Launch "MPH M5 CPU/Graphics Test v27". Results are saved to mph_m5.log.
+The first screen says "MPH v27 CPU/graphics test. Opening log..." BEFORE
+callback setup. LAUNCH_STAGE lines then record log opening and callback setup.
 If it stays black, report whether that first message ever appeared; check
 this new folder for mph_m5.log and provide its last lines if present.
-This is a launch retest after the reported black screen/shutdown. Its
-hardware result is pending. The package stays below a conservative 32 MiB
-project limit; that is not a confirmed universal PSP loader limit.
+This is a bounded continuation from the owner-confirmed V23 startup stop. The
+slim C-drive package retains the 839 overlay bodies actually entered by the
+validated host run. Its EBOOT is 32,464,379 bytes and its ELF load footprint is
+38,214,756 bytes. V24 remains the hardware-tested baseline.
 Startup verifies the full ROM, then reads requested blocks with a 16 KiB
 buffer; the entire ROM is never loaded into PSP RAM.
 PSP-3000 custom firmware with expanded memory support is required.
@@ -20,22 +21,24 @@ Verification and periodic startup progress are printed on screen. Let it
 reach the final STOP and AT_PC lines. Record the `PSP_MEMORY` and
 `BENCHMARK` lines from `mph_m5.log`: `MEMSIZE_REQUEST=1` plus the live
 TOTAL_FREE/MAX_FREE values verify the PSP-3000 expanded partition; the
-benchmark reports a fixed 1,024-window, 48,665,263-guest-instruction startup
-workload and its wall-clock throughput. Run three fresh launches at the same
+benchmark reports the fixed 1,024-window startup workload and its wall-clock
+throughput. Run three fresh launches at the same
 CPU clock and compare median `guest_kips`; do not compare that value to host
 KIPS, only to later PSP builds with this exact workload.
 
-The smaller selection retains every v17 baseline bank, every overlay bank
-observed during the v20 host startup, and mandatory native dependencies.
-Unobserved speculative additions are omitted; missing paths still stop
-explicitly. The full host workload and stop must match v20.
+The selection retains the prior startup paths and adds verified generated
+continuation bodies with their native dependencies. Missing paths still stop
+explicitly. Compare the new stop with the bundled expected-host.txt.
 
 The game now executes verified overlay 0, overlay 4, and selected startup
 dependencies. Every admitted code fragment has a byte guard before execution
 or resume. The runtime models display timing, VBlank, palette/OAM/video-memory
 writes, and bounded DMA transfers. This is a partial startup diagnostic, not
 a playable game: the current host trace has not established a ROM screen.
-The current expected stop is ARM9 fall-through 0212521C -> 02125220.
+Expected V24 stop: UNSUPPORTED_BRANCH CPU=ARM9, AT_PC=02140814,
+ADDRESS_OR_TARGET=02140840. Expect DMA completed=94, units=5265;
+REJECTED_ENTRY=0 and IMAGE_RESULT NO_ROM_SCREEN. The selection now contains
+1,209 bodies, 29 more than V23. See expected-host.txt for all counters.
 Save-chip contents are volatile and reset to blank on each launch.
 See expected-host.txt for the full trace and SHA256SUMS for integrity.
 Report the final STOP, AT_PC / ADDRESS_OR_TARGET, DMA, and IMAGE_RESULT lines.
